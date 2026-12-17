@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Neon Route Launcher</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#090414;color:#eee;font-family:'Segoe UI',Ubuntu,'DejaVu Sans',Arial,sans-serif;overflow:hidden;user-select:none}
+#sky{position:fixed;inset:0;background:linear-gradient(180deg,#12052e 0%,#3a0b5c 38%,#ff3c9a 58%,#ff9a3c 62%,#1a0630 62.2%,#090414 100%)}
+#sun{position:fixed;left:50%;top:30%;width:300px;height:300px;margin-left:-150px;border-radius:50%;background:linear-gradient(180deg,#ffe76a,#ff5ea8 70%);
+ -webkit-mask:repeating-linear-gradient(180deg,#000 0 18px,transparent 18px 24px);opacity:.85;filter:blur(.3px)}
+#grid{position:fixed;left:-50%;right:-50%;top:62%;bottom:-20%;background:
+ repeating-linear-gradient(90deg,rgba(255,60,200,.55) 0 2px,transparent 2px 80px),repeating-linear-gradient(0deg,rgba(45,226,255,.5) 0 2px,transparent 2px 60px);
+ transform:perspective(320px) rotateX(62deg);transform-origin:top;animation:mv 2.2s linear infinite}
+@keyframes mv{to{background-position:0 0,0 60px}}
+#fade{position:fixed;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(9,4,20,.75) 82%,#090414)}
+header{position:fixed;left:44px;top:30px}
+h1{margin:0;font-size:84px;font-style:italic;font-weight:900;letter-spacing:4px;color:#fff;line-height:1;text-shadow:0 0 10px #ff3cc8,0 0 30px #ff3cc8,0 0 60px #b026ff,4px 4px 0 #2de2ff}
+.tag{display:inline-block;margin-top:10px;padding:3px 12px;border:2px solid #2de2ff;color:#2de2ff;font-weight:800;letter-spacing:6px;font-size:14px;box-shadow:0 0 12px #2de2ff80,inset 0 0 8px #2de2ff60}
+#news{position:fixed;right:34px;top:34px;width:330px;max-height:calc(100% - 190px);overflow:auto;background:rgba(14,6,34,.78);border:1px solid #ff3cc880;border-radius:12px;padding:16px 18px;backdrop-filter:blur(6px);box-shadow:0 0 24px #ff3cc830}
+#news h3{margin:0 0 8px;color:#ff7ad9;letter-spacing:3px;font-size:14px}#news ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#ddd}
+#news .ver{font-size:12px;color:#9ad;margin-bottom:10px}
+#bar{position:fixed;left:0;right:0;bottom:0;height:112px;background:rgba(8,3,20,.92);border-top:2px solid #ff3cc8;box-shadow:0 -6px 30px #ff3cc840;display:flex;align-items:center;gap:16px;padding:0 30px}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:11px;letter-spacing:2px;color:#9ad;font-weight:700}
+select{background:#160a30;color:#fff;border:1px solid #2de2ff90;border-radius:8px;padding:10px 12px;font-size:14px;min-width:210px;outline:none}
+select:focus{box-shadow:0 0 10px #2de2ff}
+#go{margin-left:auto;margin-right:auto;width:300px;height:68px;border:0;border-radius:12px;font-size:28px;font-weight:900;letter-spacing:6px;color:#fff;cursor:pointer;
+ background:linear-gradient(180deg,#ff4fd0,#c21a90);box-shadow:0 0 22px #ff3cc8,inset 0 -5px 0 #7a0c5c;transition:.15s}
+#go.play{background:linear-gradient(180deg,#3cff9a,#10a860);box-shadow:0 0 22px #3cff9a,inset 0 -5px 0 #0b6b3c;color:#04160c}
+#go:hover{filter:brightness(1.12);transform:translateY(-1px)}#go:disabled{filter:grayscale(.8) brightness(.6);cursor:default;transform:none}
+.ib{width:50px;height:50px;border-radius:10px;border:1px solid #ff3cc880;background:#160a30;color:#fff;font-size:22px;cursor:pointer}.ib:hover{box-shadow:0 0 12px #ff3cc8}
+#prog{position:fixed;left:0;right:0;bottom:112px;height:5px;background:transparent}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2de2ff,#ff3cc8);box-shadow:0 0 10px #ff3cc8;transition:width .1s}
+#st{position:fixed;left:30px;bottom:122px;font-size:13px;color:#cfe;text-shadow:0 1px 3px #000}
+#ov{position:fixed;inset:0;background:rgba(5,2,12,.7);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#ov.on{display:flex}
+.card{width:520px;max-width:92%;background:#12072a;border:1px solid #2de2ff90;border-radius:14px;padding:22px 26px;box-shadow:0 0 30px #2de2ff40}
+.card h2{margin:0 0 14px;color:#2de2ff;letter-spacing:4px;font-size:20px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;font-size:14px}
+.row small{display:block;color:#99a;font-size:12px;margin-top:2px}.btn{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px}.btn:hover{box-shadow:0 0 10px #ff3cc8}
+.pink{background:#c21a90}#upd{display:none;position:fixed;left:44px;top:200px;background:#2de2ff;color:#04121a;font-weight:800;padding:10px 14px;border-radius:10px;cursor:pointer;box-shadow:0 0 18px #2de2ff}
+</style></head><body>
+<div id="sky"></div><div id="sun"></div><div id="grid"></div><div id="fade"></div>
+<header><h1>NEON ROUTE</h1><div class="tag">LAUNCHER</div></header>
+<div id="upd" onclick="L.open('runtime')">⬆ New launcher available — click to download</div>
+<div id="news"><h3>WHAT'S NEW</h3><div class="ver" id="nv">…</div><ul id="nl"></ul></div>
+<div id="st">Loading…</div><div id="prog"><i id="pb"></i></div>
+<div id="bar">
+ <div class="fld">VERSION<select id="ver"></select></div>
+ <div class="fld">RENDERER<select id="ren"><option value="webgl2">WebGL 2.0 (recommended)</option><option value="webgl1">WebGL 1.0 (old GPUs)</option><option value="webgpu">WebGPU (experimental)</option></select></div>
+ <button id="go" disabled>…</button>
+ <button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
+ <button class="ib" id="cfg" title="Settings">⚙</button>
+</div>
+<div id="ov"><div class="card"><h2>SETTINGS</h2>
+ <div class="row"><div>Graphics backend<small>Changes how the GPU is used. Needs a launcher restart.</small></div><select id="be" style="min-width:200px">
+  <option value="auto">Auto</option><option value="d3d11">Direct3D 11 (Windows)</option><option value="gl">OpenGL</option><option value="vulkan">Vulkan</option><option value="software">Software (no GPU, slow)</option></select></div>
+ <div class="row" id="rsr" style="display:none"><div style="color:#ffd27a">Restart the launcher to apply.</div><button class="btn pink" onclick="L.restart()">Restart now</button></div>
+ <div class="row"><div>Keep launcher open while playing</div><input type="checkbox" id="ko" style="width:20px;height:20px"></div>
+ <div class="row"><div>Downloaded versions<small id="inst"></small></div><button class="btn" onclick="L.open('folder')">Open folder</button></div>
+ <div class="row"><div>Launcher<small id="lv"></small></div><button class="btn" onclick="L.open('releases')">Releases</button></div>
+ <div class="row"><div></div><button class="btn pink" onclick="ov.classList.remove('on')">Close</button></div>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);let S=null,busy=false;
+const NEWS=['Online NOW rooms: up to 10 friends, blind host','Campaign: "Mom\'s cough" in chapters','Official workshop (T) + 20 achievements','10 sibling skins','English / Portuguese','Potato mode: 720p 30 fps for old laptops'];
+const fmtV=v=>{v=String(v);return v.length>=12?v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+' '+v.slice(8,10)+':'+v.slice(10,12):v};
+function render(s){S=s;const L0=s.latest,ins=s.installed;const sel=$('ver'),old=sel.value;sel.innerHTML='';
+ if(L0){const o=document.createElement('option');o.value='latest';o.textContent='Latest · Game '+(L0.game||'?')+(ins.some(i=>i.v==String(L0.v))?'':' (not downloaded)');sel.appendChild(o)}
+ ins.forEach(i=>{if(L0&&i.v==String(L0.v))return;const o=document.createElement('option');o.value=i.v;o.textContent='Game '+(i.game||'?')+' · '+fmtV(i.v);sel.appendChild(o)});
+ if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='No version (offline)';sel.appendChild(o)}
+ if([...sel.options].some(o=>o.value===old))sel.value=old;
+ $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;
+ const n=s.news||{};$('nv').textContent=L0?('Game '+(L0.game||'')+' · OS '+(L0.os||'')+' · build '+fmtV(L0.v)):'Offline';
+ $('nl').innerHTML='';(n.items||NEWS).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('nl').appendChild(li)});
+ $('upd').style.display=s.runtimeOld?'block':'none';
+ $('inst').textContent=ins.length?ins.map(i=>'Game '+(i.game||'?')+' ('+fmtV(i.v)+')').join(', '):'none yet';
+ $('lv').textContent='v'+s.launcher+' · engine '+s.runtime+' · '+s.platform;
+ if(s.settings.renderer==='webgpu'&&s.gpu&&/disabled|unavailable/.test(s.gpu.webgpu||''))note('WebGPU is not available on this GPU. Use WebGL 2.0.');
+ else note(s.online?(s.status&&s.status!=='offline'?s.status:'Ready · launcher v'+s.launcher):'Offline: you can play downloaded versions');
+ upd()}
+function cur(){const v=$('ver').value;if(v==='latest')return S.latest?String(S.latest.v):'';return v}
+function have(v){return S&&S.installed.some(i=>i.v===v)}
+function upd(){const g=$('go'),v=cur();if(busy)return;g.disabled=!v;if(v&&have(v)){g.textContent='PLAY';g.className='play'}else{g.textContent='DOWNLOAD';g.className='';if(!S.online)g.disabled=true}}
+function note(t){$('st').textContent=t}
+$('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);
+$('be').onchange=async e=>{const r=await L.set('backend',e.target.value);if(r.restart)$('rsr').style.display='flex'};
+$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
+$('go').onclick=async()=>{const v=cur();if(!v)return;if(have(v)){note('Starting game…');const r=await L.play(v);if(r.err)note('❌ '+r.err);return}
+ busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
+ const r=await L.download();busy=false;$('pb').style.width='0';
+ if(r.err){note('❌ '+r.err);upd();return}render(r.s);note('✅ Downloaded! Press PLAY')};
+L.onProg(p=>{const k=p.tot?p.got/p.tot:0;$('pb').style.width=(k*100).toFixed(1)+'%';$('go').textContent=Math.floor(k*100)+'%';note('Downloading… '+(p.got/1048576).toFixed(1)+' / '+(p.tot/1048576).toFixed(1)+' MB')});
+L.onState(render);L.state().then(render);
+</script></body></html>

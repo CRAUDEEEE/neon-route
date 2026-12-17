@@ -1,0 +1,19 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:500 14px "Segoe UI",system-ui,sans-serif;color:#f4eaff;background:radial-gradient(1200px 600px at 10% -10%,#3a0f5e 0%,transparent 60%),radial-gradient(900px 500px at 110% 110%,#0f3a5e 0%,transparent 55%),#0b0418;overflow:auto;user-select:none}
+header{display:flex;align-items:center;gap:14px;padding:18px 24px 10px}
+.logo{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,#ff3ec8,#3cf0ff);box-shadow:0 0 24px #ff3ec855}
+h1{margin:0;font:800 22px "Segoe UI",system-ui;letter-spacing:.5px;background:linear-gradient(90deg,#ff7ad9,#8ff9ff);-webkit-background-clip:text;color:transparent}
+.sub{opacity:.6;font-size:12.5px;margin-top:2px}
+main{padding:8px 24px 24px;display:grid;gap:16px}
+.card{background:rgba(26,10,58,.72);border:1px solid #ffffff1a;border-radius:18px;padding:16px;box-shadow:0 10px 40px #0006;backdrop-filter:blur(8px)}
+.card h2{margin:0 0 10px;font:700 15px "Segoe UI";color:#8ff9ff;display:flex;align-items:center;gap:8px}
+button{font:700 13.5px "Segoe UI";color:#fff;border:0;border-radius:12px;padding:10px 16px;cursor:pointer;background:linear-gradient(135deg,#ff3ec8,#a03cff);box-shadow:0 4px 18px #ff3ec840;transition:transform .1s,filter .15s}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}button:disabled{opacity:.4;cursor:default;filter:none}
+button.ghost{background:#ffffff12;box-shadow:none;border:1px solid #ffffff22}
+button.cyan{background:linear-gradient(135deg,#3cf0ff,#3c7dff);color:#06101e}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{opacity:.6}.ok{color:#7dff5c}.bad{color:#ff6b8a}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;background:#1a0a3a;border:1px solid #3cf0ff;border-radius:14px;padding:12px 18px;font-weight:700;transition:.25s;box-shadow:0 10px 30px #000a;z-index:9}
+.toast.on{opacity:1;transform:translateX(-50%)}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#ffffff22;border-radius:8px}
+.chip{font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;background:#ffffff10;border:1px solid #ffffff22;opacity:.85}.chip.lig{background:#7dff5c1c;border-color:#7dff5c66;color:#9dff80}

@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Gerenciador de Mods · Rota Neon</title><style>/*CSS*/
+.hero{display:flex;align-items:center;gap:16px;background:linear-gradient(120deg,#ff3ec822,#3cf0ff18);border:1px solid #ffffff22}
+.hero .big{font-size:40px}.hero .tx{flex:1}.hero b{font-size:17px;display:block}.hero span{font-size:12.5px;opacity:.7}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.list{display:grid;gap:8px;max-height:300px;overflow:auto;padding-right:4px}
+.it{display:flex;align-items:center;gap:12px;background:#ffffff0b;border:1px solid #ffffff17;border-radius:14px;padding:10px 12px;transition:.12s}
+.it:hover{background:#ffffff14}.it.off{opacity:.45}
+.it .ic{font-size:20px}.it .nm{flex:1;min-width:0}.it .nm b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it .nm span{font-size:11.5px;opacity:.6}
+.tg{width:46px;height:26px;border-radius:20px;background:#ffffff25;position:relative;transition:.2s;flex:none;cursor:pointer}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on{background:linear-gradient(90deg,#ff3ec8,#3cf0ff)}.tg.on::after{left:23px}
+.empty{opacity:.5;text-align:center;padding:20px;font-size:13px}
+input.tx,textarea{width:100%;font:500 13.5px Consolas,"Segoe UI",monospace;color:#fff;background:#0b0418aa;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px;outline:none;user-select:text}
+input.tx:focus,textarea:focus{border-color:#3cf0ff}
+textarea{min-height:120px;resize:vertical}
+.ex{font-size:12px;opacity:.65;line-height:1.6}.ex code{background:#ffffff14;border-radius:6px;padding:1px 6px;cursor:pointer}.ex code:hover{background:#ff3ec833}
+</style></head><body>
+<header><div class="logo">🧩</div><div><h1>GERENCIADOR DE MODS</h1><div class="sub">Rota Neon · liga, desliga e pré-carrega mods pro próximo boot</div></div><div class="hbtn"><button class="ghost" id="other">🗺️ Conversor de Mapas</button><button class="gear" id="gear" title="Configurações">⚙️</button></div></header>
+<main>
+ <div class="card hero"><div class="big">🚀</div><div class="tx"><b data-boot></b><span id="pk">…</span></div><button id="bt">Ligar</button><button class="ghost" id="rp">📦 Empacotar agora</button></div>
+ <div class="cols">
+  <div class="card"><h2>📂 mods 2 <span class="muted" style="font-weight:500">(.js)</span><button class="ghost" style="margin-left:auto;padding:6px 10px" onclick="openDir('m2')">Abrir pasta</button></h2><div class="list" id="lj"></div></div>
+  <div class="card"><h2>📜 permanent mods <span class="muted" style="font-weight:500">(.txt em inglês)</span><button class="ghost" style="margin-left:auto;padding:6px 10px" onclick="openDir('md')">Abrir pasta</button></h2><div class="list" id="lt"></div></div>
+ </div>
+ <div class="card"><h2>✨ Novo mod definitivo</h2>
+  <div class="row" style="flex-wrap:nowrap"><input class="tx" id="nn" placeholder="nome do mod (ex.: flash)" style="max-width:260px"><div class="ex">Clica pra adicionar: <code>i run at 900 km/h</code> <code>fire trail</code> <code>fire from my legs</code> <code>super jump</code> <code>no police</code> <code>cars go 2000 km/h</code> <code>infinite fuel</code> <code>money magnet</code> <code>when i press j jump forward 60 meters</code> <code>every 10 seconds give me 1000 money</code> <code>falling cubes</code> <code>say "hello"</code></div></div>
+  <textarea id="tt" style="margin-top:10px" placeholder="Uma ordem por linha, em inglês…"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="sv">💾 Criar mod</button></div>
+ </div>
+</main><div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3000)}
+const kb=n=>n<1024?n+' B':(n/1024).toFixed(1)+' KB',dt=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+let sig='';
+function item(k,m){const ic=k==='m2'?'🧩':'📜';return`<div class="it${m.on?'':' off'}"><div class="ic">${ic}</div><div class="nm"><b title="${m.name}">${m.name}</b><span>${kb(m.size)} · ${dt(m.mod)}${m.gen?' · gerado do .txt':''}</span></div><div class="tg${m.on?' on':''}" data-k="${k}" data-n="${encodeURIComponent(m.name)}" title="liga/desliga"></div></div>`}
+async function refresh(force){const s=await window.state();const ns=JSON.stringify(s);if(!force&&ns===sig)return;sig=ns;
+ $('#lj').innerHTML=s.js.length?s.js.map(m=>item('m2',m)).join(''):'<div class="empty">Nenhum mod .js ainda</div>';
+ $('#lt').innerHTML=s.txt.length?s.txt.map(m=>item('md',m)).join(''):'<div class="empty">Nenhum mod definitivo ainda.<br>Cria um ali embaixo 👇</div>';
+ document.querySelectorAll('.list .tg').forEach(e=>e.onclick=async()=>{const on=!e.classList.contains('on');await window.setMod(e.dataset.k,decodeURIComponent(e.dataset.n),on);toast(on?'✅ Ligado':'⏸️ Desligado');refresh(true);bootUI()})}
+window.onBoot=st=>{$('#bt').textContent=st.on?'Desligar':'Ligar';$('#bt').className=st.on?'ghost':'';$('#pk').textContent='📦 Pré-carregado: '+st.js+' mod(s) .js + '+st.txt+' definitivo(s) · '+dt(st.t)};
+$('#bt').onclick=async()=>{const st=await window.bootState();const r=await window.setBoot(!st.on);bootUI(r);toast(r.on?'🧩 Mods vão rodar no próximo boot':'Mods desligados no próximo boot')};
+$('#rp').onclick=async()=>{bootUI(await window.bootState());toast('📦 Empacotado!')};
+document.querySelectorAll('.ex code').forEach(c=>c.onclick=()=>{const t=$('#tt');t.value=(t.value&&!t.value.endsWith('\n')?t.value+'\n':t.value)+c.textContent;t.focus()});
+$('#sv').onclick=async()=>{const n=$('#nn').value.trim(),t=$('#tt').value.trim();if(!n||!t)return toast('Escreve o nome e as ordens');try{await window.newTxt(n,t);$('#nn').value='';$('#tt').value='';toast('✨ Mod "'+n+'" criado! O jogo transforma em .js sozinho');refresh(true);bootUI()}catch(e){toast('❌ '+e)}};
+// 🧠 algoritmo (mesmo do jogo, baixado do GitHub): converte os .txt mesmo com o jogo fechado
+let enOK=null;function enLoad(){if(enOK)return enOK;return enOK=new Promise(ok=>{const tryU=(us)=>{if(!us.length){enOK=null;return ok(false)}const sc=document.createElement('script');sc.src=us[0]+'?t='+Date.now();sc.onload=()=>ok(typeof enMod==='function');sc.onerror=()=>{sc.remove();tryU(us.slice(1))};document.head.appendChild(sc)};tryU(['https://sobt-games.github.io/neon-route/enmod.js','https://craudeeee.github.io/neon-route/enmod.js','https://raw.githubusercontent.com/sobt-games/neon-route/main/enmod.js','https://raw.githubusercontent.com/CRAUDEEEE/neon-route/main/enmod.js'])})}
+async function convTick(){try{const p=await window.pending();if(!p||!p.length)return;if(!await enLoad())return;try{const kb=JSON.parse(await window.knowledge()||'{}');window.__rnKB=kb}catch(e){}
+ for(const it of p){const r=enMod(it.src,it.name);await window.writeJs(it.name,r.js,it.src);toast('🧠 "'+it.name+'" virou mod: '+r.ok+' ordem(ns)'+(r.bad?' · '+r.bad+' não entendi':''))}refresh(true);bootUI()}catch(e){}}
+refresh(true);setInterval(()=>refresh(false),2000);convTick();setInterval(convTick,3000);
+</script><!--SETTINGS--></body></html>

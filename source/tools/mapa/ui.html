@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Conversor de Mapas · Rota Neon</title><style>/*CSS*/
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#drop{border:2px dashed #3cf0ff66;border-radius:16px;min-height:230px;display:grid;place-items:center;text-align:center;cursor:pointer;transition:.15s;position:relative;overflow:hidden;background:#0b041855}
+#drop.hov{border-color:#ff3ec8;background:#ff3ec812}
+#drop img{max-width:100%;max-height:280px;border-radius:10px;display:block}
+#drop .hint{font-size:15px;font-weight:700}#drop .hint b{font-size:42px;display:block;margin-bottom:6px}
+#prev{max-width:100%;max-height:300px;image-rendering:pixelated;border-radius:10px;background:#06243a;display:block;margin:0 auto}
+.slots{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.slot{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:14px;padding:12px 10px;cursor:pointer;text-align:center;transition:.12s;position:relative}
+.slot:hover{background:#ffffff18}.slot.sel{border-color:#ff3ec8;background:#ff3ec822;box-shadow:0 0 0 2px #ff3ec855 inset}
+.slot .ic{font-size:24px}.slot .nm{font-weight:800;margin:4px 0 2px}.slot .ds{font-size:11.5px;opacity:.65;line-height:1.25}
+.slot .ex{position:absolute;top:6px;right:8px;font-size:10px;background:#7dff5c22;color:#7dff5c;border-radius:6px;padding:1px 5px}
+.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;opacity:.85}.leg span{display:flex;align-items:center;gap:5px}.leg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.stat{display:flex;gap:14px;font-weight:700;margin-top:8px}
+</style></head><body>
+<header><div class="logo">🗺️</div><div><h1>CONVERSOR DE MAPAS</h1><div class="sub">Rota Neon · PNG → mapa do jogo · sem abrir o jogo</div></div><div class="hbtn"><span class="chip" data-boot></span><button class="ghost" id="other">🧩 Gerenciador de Mods</button><button class="gear" id="gear" title="Configurações">⚙️</button></div></header>
+<main>
+<div class="grid">
+ <div class="card"><h2>1 · Imagem</h2>
+  <div id="drop"><div class="hint"><b>🖼️</b>Arrasta o PNG aqui<br><span class="muted" style="font-weight:500;font-size:12.5px">ou clica pra escolher · mínimo 600p · PNG, JPG ou WEBP</span></div></div>
+  <input id="file" type="file" accept="image/*" hidden>
+  <div class="leg" style="margin-top:12px"><span><i style="background:#111"></i>rua</span><span><i style="background:#3c7dff"></i>água</span><span><i style="background:#3ccf5a"></i>parque</span><span><i style="background:#808080"></i>calçada</span><span><i style="background:#c8a0ff"></i>prédio</span><span><i style="background:#06243a;border:1px solid #fff3"></i>mar</span><span>⛽ #FF0000</span><span>🐾 #FF00FF</span></div>
+ </div>
+ <div class="card"><h2>2 · Como fica no jogo</h2>
+  <canvas id="prev" width="96" height="96"></canvas>
+  <div class="stat" id="stat"><span class="muted">Escolhe uma imagem…</span></div>
+ </div>
+</div>
+<div class="card"><h2>3 · Onde colocar</h2>
+ <div class="slots" id="slots"></div>
+ <div class="row" style="margin-top:14px;justify-content:space-between"><span class="muted" id="dir"></span><button id="save" disabled>💾 Salvar no jogo</button></div>
+</div>
+</main><div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);const SL=[['map','🏙️','Substitui a cidade toda'],['map 1','🏝️','Substitui a ilha'],['map 2','⬆️','Terra nova ao NORTE da ilha'],['map 3','⬇️','Terra nova ao SUL da ilha'],['map 4','➡️','Terra nova a LESTE da ilha']];
+let slot='map 1',M=null,exist={};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)}
+function drawSlots(){$('#slots').innerHTML=SL.map(s=>`<div class="slot${s[0]===slot?' sel':''}" data-s="${s[0]}">${exist[s[0]]?'<span class="ex">já tem</span>':''}<div class="ic">${s[1]}</div><div class="nm">${s[0]}</div><div class="ds">${s[2]}</div></div>`).join('');
+ document.querySelectorAll('.slot').forEach(e=>e.onclick=()=>{slot=e.dataset.s;drawSlots()})}
+async function refresh(){try{const r=await window.listMaps();exist={};(r.maps||[]).forEach(m=>exist[m]=1);$('#dir').textContent='📁 '+r.dir}catch(e){}drawSlots()}
+const COL={'r':'#111118','a':'#3c7dff','p':'#3ccf5a','s':'#808080','b':null,'-':'#06243a','c':'#a050ff','w':'#22ff66'};
+async function load(src,name){const im=new Image();im.src=src;try{await im.decode()}catch(e){toast('❌ Não consegui abrir essa imagem');return}
+ $('#drop').innerHTML='';const v=im.cloneNode();$('#drop').appendChild(v);
+ if(Math.min(im.naturalWidth,im.naturalHeight)<600){M=null;$('#save').disabled=true;$('#stat').innerHTML='<span class="bad">❌ Pequena demais: precisa de no mínimo 600p ('+im.naturalWidth+'x'+im.naturalHeight+')</span>';return}
+ M=conv(im,name);const c=$('#prev'),S=6;c.width=M.w*S;c.height=M.h*S;const g=c.getContext('2d');
+ for(let k=0;k<M.w*M.h;k++){const ty=M.t[k];g.fillStyle=COL[ty]||('#'+M.col[k]);g.fillRect((k%M.w)*S,(k/M.w|0)*S,S,S);if(ty==='b'){g.fillStyle='#0004';g.fillRect((k%M.w)*S+S-1,(k/M.w|0)*S,1,S)}}
+ g.font=(S*4)+'px Segoe UI Emoji';g.textAlign='center';g.textBaseline='middle';for(const m of M.marks)g.fillText(m.k==='fuel'?'⛽':'🐾',m.i*S+S/2,m.j*S+S/2);
+ const nf=M.marks.filter(m=>m.k==='fuel').length,np=M.marks.length-nf;$('#stat').innerHTML=`<span class="ok">✅ ${M.w}x${M.h}</span><span>⛽ ${nf}</span><span>🐾 ${np}</span><span class="muted">${name}</span>`;$('#save').disabled=false}
+function conv(im,name){const W=96,H=Math.max(24,Math.min(140,Math.round(96*im.naturalHeight/im.naturalWidth))),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(im,0,0,W,H);const px=g.getImageData(0,0,W,H).data;let t='';const col=[];
+ for(let k=0;k<W*H;k++){const r=px[k*4]/255,gg=px[k*4+1]/255,b=px[k*4+2]/255,a=px[k*4+3]/255,l=.3*r+.59*gg+.11*b;const R8=px[k*4],G8=px[k*4+1],B8=px[k*4+2];let ty='b';if(a<.3)ty='-';else if(R8>=90&&R8<=185&&G8<70&&B8>=200)ty='c';else if(G8>=225&&R8<90&&B8<90)ty='w';else if(Math.abs(R8-128)<14&&Math.abs(G8-128)<14&&Math.abs(B8-128)<14)ty='s';else if(l<.12)ty='r';else if(b>r+.12&&b>gg+.05)ty='a';else if(gg>r+.1&&gg>b+.05)ty='p';t+=ty;col.push(((px[k*4]<<16)|(px[k*4+1]<<8)|px[k*4+2]).toString(16).padStart(6,'0'))}
+ const fc=document.createElement('canvas');fc.width=im.naturalWidth;fc.height=im.naturalHeight;const fg=fc.getContext('2d');fg.drawImage(im,0,0);const fp=fg.getImageData(0,0,fc.width,fc.height).data,cntF=new Uint32Array(W*H),cntP=new Uint32Array(W*H);
+ for(let y=0;y<fc.height;y+=2)for(let x=0;x<fc.width;x+=2){const q=(y*fc.width+x)*4,r=fp[q],g2=fp[q+1],b=fp[q+2];if(fp[q+3]<200)continue;const cI=Math.min(W-1,x*W/fc.width|0)+Math.min(H-1,y*H/fc.height|0)*W;if(r>235&&g2<25&&b<25)cntF[cI]++;else if(r>235&&g2<25&&b>235)cntP[cI]++}
+ const per=(fc.width/W)*(fc.height/H)/4,marks=[];const blob=(cnt,k)=>{const seen=new Uint8Array(W*H);for(let n=0;n<W*H;n++){if(seen[n]||cnt[n]<per*.15)continue;const st=[n];seen[n]=1;let sx=0,sy=0,c=0;while(st.length){const m=st.pop();const mx=m%W,my=m/W|0;sx+=mx;sy+=my;c++;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const ax=mx+dx,ay=my+dy;if(ax<0||ay<0||ax>=W||ay>=H)continue;const a2=ay*W+ax;if(!seen[a2]&&cnt[a2]>=per*.15){seen[a2]=1;st.push(a2)}}}marks.push({k,i:Math.round(sx/c),j:Math.round(sy/c)})}};
+ blob(cntF,'fuel');blob(cntP,'pet');let tt=t.split('');for(const mk of marks){const R=mk.k==='fuel'?8:3;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const ax=mk.i+x,ay=mk.j+y;if(ax>=0&&ay>=0&&ax<W&&ay<H)tt[ay*W+ax]='-'}}t=tt.join('');
+ return{v:1,w:W,h:H,t,col,marks,src:name}}
+function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>load(r.result,f.name);r.readAsDataURL(f)}
+$('#drop').onclick=()=>$('#file').click();$('#file').onchange=e=>pick(e.target.files[0]);
+['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{e.preventDefault();$('#drop').classList.add('hov')}));
+['dragleave','drop'].forEach(k=>document.addEventListener(k,e=>{e.preventDefault();$('#drop').classList.remove('hov')}));
+document.addEventListener('drop',e=>pick(e.dataTransfer.files[0]));
+$('#save').onclick=async()=>{if(!M)return;try{const r=await window.saveMap(slot,JSON.stringify(M));toast('✅ '+slot+' salvo! Abre o jogo e entra no modo livre');refresh()}catch(e){toast('❌ '+e)}};
+(async()=>{await refresh();try{const a=await window.startFile();if(a&&a.data)load(a.data,a.name)}catch(e){}})();
+</script><!--SETTINGS--></body></html>

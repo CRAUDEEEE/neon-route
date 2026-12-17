@@ -1,0 +1,74 @@
+<style>
+.hbtn{margin-left:auto;display:flex;gap:10px;align-items:center}
+.gear{width:44px;height:44px;border-radius:14px;padding:0;font-size:22px;display:grid;place-items:center;background:#ffffff12;border:1px solid #ffffff22;box-shadow:none}
+.gear:hover{transform:rotate(40deg)}
+.ov{position:fixed;inset:0;background:#05000fcc;backdrop-filter:blur(6px);display:none;place-items:center;z-index:8}
+.ov.on{display:grid;animation:fi .18s}@keyframes fi{from{opacity:0}to{opacity:1}}
+.dlg{width:min(520px,92vw);background:linear-gradient(160deg,#241050,#140830);border:1px solid #3cf0ff55;border-radius:22px;padding:22px;box-shadow:0 20px 60px #000c,0 0 40px #3cf0ff22}
+.dlg h3{margin:0 0 4px;font:800 20px "Segoe UI";display:flex;align-items:center;gap:10px}
+.sw{display:flex;align-items:center;gap:14px;background:#ffffff0c;border:1px solid #ffffff1a;border-radius:16px;padding:14px;margin:14px 0;cursor:pointer}
+.sw .tx{flex:1}.sw .tx b{display:block;font-size:15px}.sw .tx span{font-size:12.5px;opacity:.65}
+.tg{width:58px;height:32px;border-radius:20px;background:#ffffff25;position:relative;transition:.2s;flex:none}
+.tg::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 2px 6px #0006}
+.tg.on{background:linear-gradient(90deg,#ff3ec8,#3cf0ff)}.tg.on::after{left:30px}
+.kv{font-size:12.5px;opacity:.75;line-height:1.7;word-break:break-all}
+.lgbar{position:fixed;left:0;right:0;bottom:0;height:3px;z-index:20;background:#ffffff10;opacity:0;transition:opacity .3s;pointer-events:none}.lgbar.on{opacity:1}.lgbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3ec8,#3cf0ff);box-shadow:0 0 8px #3cf0ff;transition:width .3s}
+</style>
+<div class="lgbar" id="lgbar" title="Copiando game logs (.tmp → logs)"><i></i></div>
+<div class="ov" id="cfg"><div class="dlg">
+ <h3>⚙️ Configurações</h3><div class="muted" style="font-size:12.5px">Vale pros dois apps (Conversor de Mapas e Gerenciador de Mods).</div>
+ <div class="sw" id="cfgSw"><div class="tx"><b>🧩 Rodar mods no próximo boot</b><span>Quando o jogo abrir, os mods da "mods 2" e da "permanent mods" já entram pré-carregados.</span></div><div class="tg" id="cfgTg"></div></div>
+ <div class="sw" id="cfgSub"><div class="tx"><b>📂 Procurar mods em todas as subpastas</b><span>Acha mods .js em qualquer pasta do jogo (e .txt em pastas "permanent"), além da mods 2. Pode demorar mais.</span></div><div class="tg" id="cfgSubTg"></div></div>
+ <div class="sw" id="cfgGl"><div class="tx"><b>📝 Game logs (observar o jogo)</b><span>Com o jogo E este app abertos, o jogo anota o que acontece (polícia, dinheiro, clima, NPCs…) na pasta "game logs".</span></div><div class="tg" id="cfgGlTg"></div></div>
+ <div class="kv" id="cfgInfo"></div><div class="kv" id="cfgVer"></div>
+ <div class="row" style="margin-top:10px"><button class="ghost" id="cfgPick">📂 Escolher pasta do jogo</button><button class="ghost" id="cfgAuto">🔎 Achar sozinho</button><button class="ghost" id="cfgUpd">🔄 Verificar updates</button><button class="ghost" id="cfgFax">🧹 Faxina (tirar repetidos)</button><button class="ghost" id="cfgClr">🗑 Apagar logs</button></div>
+ <div class="row" style="margin-top:16px;justify-content:space-between"><button class="ghost" id="cfgDir">📁 Abrir pasta do jogo</button><button class="cyan" id="cfgOk">Pronto</button></div>
+</div></div>
+<script>
+(()=>{const b=document.getElementById('lgbar');setInterval(async()=>{try{if(!window.logProg)return;const r=await window.logProg();b.classList.toggle('on',!!r.busy);b.firstChild.style.width=(r.total?Math.max(4,100*r.done/r.total):0)+'%'}catch(e){}},500)})();
+(()=>{const q=s=>document.querySelector(s);let st=null;
+ window.bootUI=async r=>{st=r||await window.bootState();q('#cfgTg').classList.toggle('on',!!st.on);q('#cfgSubTg').classList.toggle('on',!!st.sub);q('#cfgGlTg').classList.toggle('on',!!st.glog);q('#cfgInfo').innerHTML='📁 Jogo: '+st.root+'<br>🎮 Jogo: '+(st.game?'<span class="ok">aberto'+(st.glog?' · observando 📝':'')+'</span>':'fechado')+'<br>📦 Pré-carregado: '+st.js+' mod(s) .js + '+st.txt+' definitivo(s)'+(st.err?'<br><span class="bad">❌ '+st.err+'</span>':'');document.querySelectorAll('[data-boot]').forEach(e=>{e.textContent=(st.on?'🧩 Mods no boot: LIGADO':'🧩 Mods no boot: desligado')+(st.game?' · 🎮 jogo aberto':'');e.classList.toggle('lig',!!st.on)});if(window.onBoot)window.onBoot(st)};
+ q('#gear').onclick=()=>{q('#cfg').classList.add('on');window.bootUI()};q('#cfgOk').onclick=()=>q('#cfg').classList.remove('on');q('#cfg').onclick=e=>{if(e.target.id==='cfg')q('#cfg').classList.remove('on')};
+ q('#cfgFax').onclick=async()=>{const B=q('#cfgFax');B.textContent='🧹 Limpando…';B.disabled=true;const r=await window.faxina();B.disabled=false;B.textContent='🧹 Faxina (tirar repetidos)';if(window.toast)toast(r.n?'🧹 '+r.n+' linha(s) repetida(s) apagada(s) em '+r.files+' arquivo(s)':'🧹 Nada repetido, tá limpo ✨')};
+ {let ct=0;q('#cfgClr').onclick=async()=>{const B=q('#cfgClr');if(Date.now()-ct>4000){ct=Date.now();B.textContent='⚠️ Certeza? Clica de novo';setTimeout(()=>{if(Date.now()-ct>=3900)B.textContent='🗑 Apagar logs'},4000);return}ct=0;B.textContent='🗑 Apagando…';const r=await window.clearLogs();B.textContent='🗑 Apagar logs';if(window.toast)toast('🗑 Logs apagados ('+r.n+' itens). Pastas mantidas, começa do zero'+(r.bad?' · '+r.bad+' em uso':''))}}
+ q('#cfgSw').onclick=async()=>{const r=await window.setBoot(!(st&&st.on));window.bootUI(r);if(window.toast)toast(r.on?'🧩 Mods vão rodar no próximo boot':'Mods desligados no próximo boot')};
+ q('#cfgSub').onclick=async()=>{const r=await window.setSub(!(st&&st.sub));window.bootUI(r);if(window.refresh)refresh(true);if(window.toast)toast(r.sub?'📂 Procurando em todas as subpastas: '+r.js+' .js':'📂 Só mods 2 e permanent mods')};
+ q('#cfgGl').onclick=async()=>{const r=await window.setGlog(!(st&&st.glog));window.bootUI(r);if(window.toast)toast(r.glog?'📝 Game logs ligado':'Game logs desligado')};
+ q('#cfgUpd').onclick=()=>{if(window.toast)toast('🔄 Procurando update…');window.checkUpd()};
+ q('#cfgDir').onclick=()=>window.openGame();
+ q('#cfgPick').onclick=async()=>{const r=await window.pickRoot();window.bootUI(r);if(window.refresh)refresh(true);if(window.toast)toast('📁 Pasta do jogo: '+r.root)};
+ q('#cfgAuto').onclick=async()=>{const r=await window.autoRoot();window.bootUI(r);if(window.refresh)refresh(true);if(window.toast)toast('🔎 '+r.root)};
+ q('#other').onclick=async()=>{try{await window.openOther()}catch(e){if(window.toast)toast('❌ '+e)}};
+ window.bootUI();setInterval(()=>{if(!q('#cfg').classList.contains('on'))window.bootUI()},5000);if(window.toolVersion)toolVersion().then(v=>q('#cfgVer').textContent='🔄 Ferramentas v'+v+' · update automático pelo GitHub ao abrir')})();
+</script>
+<div class="ov" id="lgPick"><div class="dlg" style="text-align:center"><h3 style="justify-content:center">🌎 Language / Idioma</h3><div class="row" style="justify-content:center;gap:12px;margin-top:14px"><button class="cyan" data-lg="en">English</button><button class="cyan" data-lg="pt">Português (BR)</button></div></div></div>
+<script>
+// 🌎 ingles / portugues: traduz frases da interface (texto, title, placeholder e toasts)
+(()=>{const D=[['Gerenciador de Mods','Mod Manager'],['GERENCIADOR DE MODS','MOD MANAGER'],['Conversor de Mapas','Map Converter'],['CONVERSOR DE MAPAS','MAP CONVERTER'],
+['liga, desliga e pré-carrega mods pro próximo boot','turn mods on/off and preload them for the next boot'],['PNG → mapa do jogo · sem abrir o jogo','PNG → game map · without opening the game'],
+['Configurações','Settings'],['Empacotar agora','Pack now'],['Abrir pasta do jogo','Open game folder'],['Abrir pasta','Open folder'],['(.txt em inglês)','(.txt in English)'],['Novo mod definitivo','New permanent mod'],
+['nome do mod (ex.: flash)','mod name (e.g. flash)'],['Clica pra adicionar:','Click to add:'],['Uma ordem por linha, em inglês…','One order per line, in English…'],['Criar mod','Create mod'],
+['gerado do .txt','made from the .txt'],['liga/desliga','on/off'],['Nenhum mod .js ainda','No .js mods yet'],['Nenhum mod definitivo ainda.','No permanent mods yet.'],['Cria um ali embaixo','Make one below'],
+['Desligar','Turn off'],['Ligar','Turn on'],['Ligado','On'],['Desligado','Off'],['Pré-carregado: ','Preloaded: '],[' definitivo(s)',' permanent'],['Mods vão rodar no próximo boot','Mods will run on the next boot'],['Mods desligados no próximo boot','Mods off on the next boot'],
+['Empacotado!','Packed!'],['Escreve o nome e as ordens','Write the name and the orders'],['criado! O jogo transforma em .js sozinho','created! The game turns it into .js by itself'],['virou mod: ','became a mod: '],[' ordem(ns)',' order(s)'],[' não entendi',' not understood'],
+['Imagem','Image'],['Arrasta o PNG aqui','Drag the PNG here'],['ou clica pra escolher · mínimo 600p · PNG, JPG ou WEBP','or click to choose · min 600p · PNG, JPG or WEBP'],['calçada','sidewalk'],['prédio','building'],['parque','park'],['água','water'],['rua','road'],['mar','sea'],
+['Como fica no jogo','How it looks in game'],['Escolhe uma imagem…','Choose an image…'],['Onde colocar','Where to put it'],['Salvar no jogo','Save to game'],['Substitui a cidade toda','Replaces the whole city'],['Substitui a ilha','Replaces the island'],
+['Terra nova ao NORTE da ilha','New land NORTH of the island'],['Terra nova ao SUL da ilha','New land SOUTH of the island'],['Terra nova a LESTE da ilha','New land EAST of the island'],['já tem','exists'],['Não consegui abrir essa imagem','Could not open this image'],
+['Pequena demais: precisa de no mínimo 600p','Too small: needs at least 600p'],[' salvo! Abre o jogo e entra no modo livre',' saved! Open the game and enter free roam'],
+['Vale pros dois apps (Conversor de Mapas e Gerenciador de Mods).','Applies to both apps (Map Converter and Mod Manager).'],['Vale pros dois apps (Map Converter e Mod Manager).','Applies to both apps (Map Converter and Mod Manager).'],['Rodar mods no próximo boot','Run mods on the next boot'],
+['Quando o jogo abrir, os mods da "mods 2" e da "permanent mods" já entram pré-carregados.','When the game opens, mods from "mods 2" and "permanent mods" are preloaded.'],['Procurar mods em todas as subpastas','Search mods in all subfolders'],
+['Acha mods .js em qualquer pasta do jogo (e .txt em pastas "permanent"), além da mods 2. Pode demorar mais.','Finds .js mods in any game folder (and .txt in "permanent" folders), besides mods 2. May be slower.'],['Game logs (observar o jogo)','Game logs (watch the game)'],
+['Com o jogo E este app abertos, o jogo anota o que acontece (polícia, dinheiro, clima, NPCs…) na pasta "game logs".','With the game AND this app open, the game writes what happens (police, money, weather, NPCs…) to the "game logs" folder.'],
+['Escolher pasta do jogo','Choose game folder'],['Achar sozinho','Find automatically'],['Verificar updates','Check for updates'],['Faxina (tirar repetidos)','Cleanup (remove duplicates)'],['Apagar logs','Delete logs'],['Pronto','Done'],
+['Limpando…','Cleaning…'],[' linha(s) repetida(s) apagada(s) em ',' duplicate line(s) removed in '],[' arquivo(s)',' file(s)'],['Nada repetido, tá limpo','Nothing duplicated, all clean'],['Certeza? Clica de novo','Sure? Click again'],['Apagando…','Deleting…'],
+['Logs apagados (','Logs deleted ('],[' itens). Pastas mantidas, começa do zero',' items). Folders kept, starting from zero'],[' em uso',' in use'],['Procurando em todas as subpastas: ','Searching all subfolders: '],['Só mods 2 e permanent mods','Only mods 2 and permanent mods'],
+['Game logs ligado','Game logs on'],['Game logs desligado','Game logs off'],['Procurando update…','Looking for updates…'],['Pasta do jogo: ','Game folder: '],['Jogo: ','Game: '],['aberto','open'],['fechado','closed'],['observando','watching'],
+['Mods no boot: LIGADO','Mods on boot: ON'],['Mods no boot: desligado','Mods on boot: off'],['jogo aberto','game open'],['Ferramentas v','Tools v'],[' · update automático pelo GitHub ao abrir',' · auto update from GitHub on open'],
+['Copiando game logs (.tmp → logs)','Copying game logs (.tmp → logs)'],['Baixando ferramentas v','Downloading tools v'],['Atualizado pra v','Updated to v'],['! Reabrindo…','! Reopening…'],['Sem conexão com o GitHub','No connection to GitHub'],
+['Já tá na versão mais nova (v','Already on the newest version (v'],['nome inválido','invalid name'],['lugar inválido','invalid slot'],['não achei','could not find'],['na mesma pasta','in the same folder'],['download corrompido','corrupted download'],['Idioma: ','Language: ']].sort((a,b)=>b[0].length-a[0].length);
+ let EN=false;const tr=s=>{if(!EN||!s)return s;let o=s;for(const[p,e]of D)if(o.indexOf(p)>=0)o=o.split(p).join(e);return o};window.T=tr;
+ const fix=n=>{if(!EN)return;if(n.nodeType===3){const t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t;return}if(n.nodeType!==1||n.tagName==='SCRIPT'||n.tagName==='STYLE'||n.tagName==='TEXTAREA')return;for(const a of['title','placeholder']){const v=n.getAttribute(a);if(v){const t=tr(v);if(t!==v)n.setAttribute(a,t)}}for(const c of n.childNodes)fix(c)};
+ const go=()=>{document.documentElement.lang='en';document.title=tr(document.title);fix(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')fix(m.target);else if(m.type==='attributes')fix(m.target);else m.addedNodes.forEach(fix)}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder']})};
+ const btn=()=>{const r=document.querySelector('#cfg .row');if(!r||document.getElementById('cfgLg'))return;const b=document.createElement('button');b.className='ghost';b.id='cfgLg';b.textContent=EN?'🌎 Idioma: Português':'🌎 Language: English';b.onclick=async()=>{await window.setLang(EN?'pt':'en');location.reload()};r.appendChild(b)};
+ (async()=>{let l='';try{l=window.getLang?await window.getLang():''}catch(e){}if(!l){const o=document.getElementById('lgPick');o.classList.add('on');l=await new Promise(r=>o.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{o.classList.remove('on');r(b.dataset.lg)}));try{await window.setLang(l)}catch(e){}}EN=l==='en';btn();if(EN)go()})()})();
+</script>

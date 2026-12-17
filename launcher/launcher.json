@@ -1,0 +1,13 @@
+{
+ "v": "1.0.0",
+ "files": {
+  "icon.png": "66e24cc64e7ab264538bf327df5d4983890a186e544ae233f826ad3f2b6a92aa",
+  "main.js": "6b9a86c1fc0ed7f21d74ca8e5977aff79dcd03c531d982dfa5e71dfb8ab98493",
+  "preload-game.js": "3b16e371356f1deb3d90eed3e048e25e04be9b9f4682a5534154d8565b791ee2",
+  "preload-ui.js": "e4d5fa9e75510d775f7fd13bde6786eb1282f52d82bbe57b858fa02b89fb5496",
+  "ui.html": "e55446dc9eb261eaeb13f90b5338310e03e1249208dab258afc40506a091300b"
+ },
+ "runtime": "45.8.0",
+ "win": "https://github.com/sobt-games/neon-route/releases/latest/download/Neon-Route-Launcher-Windows.zip",
+ "linux": "https://github.com/sobt-games/neon-route/releases/latest/download/Neon-Route-Launcher-Linux.tar.gz"
+}
