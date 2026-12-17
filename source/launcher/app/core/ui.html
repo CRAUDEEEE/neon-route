@@ -44,7 +44,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <div class="fld">RENDERER<select id="ren"><option value="webgl2">WebGL 2.0 (recommended)</option><option value="webgl1">WebGL 1.0 (old GPUs)</option><option value="webgpu">WebGPU (experimental)</option></select></div>
  <button id="go" disabled>…</button>
  <button class="ib" id="fold" title="Game folder: saves, mods, maps">📁</button><button class="ib" id="tls" title="Tools: Mod Manager + Map Converter (Windows)">🛠</button><button class="ib" id="doc" title="Releases + README">📄</button><button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
- <button class="ib" id="cfg" title="Settings">⚙</button>
+ <button class="ib" id="chk" title="Check updates (installs a downloaded update)">⟳</button><button class="ib" id="cfg" title="Settings">⚙</button>
 </div>
 <div id="docm"><button onclick="L.open('releases')">📦 Releases (all versions)</button><button onclick="L.open('readme')">📖 README</button></div>
 <div id="cov" style="position:fixed;inset:0;background:rgba(5,2,12,.75);display:none;align-items:center;justify-content:center;z-index:9"><div class="card"><h2>🧹 CLEAN / FAXINA</h2><p style="font-size:14px;line-height:1.5">🇺🇸 Deletes <b>every downloaded game version except the newest</b>. Your saves, mods, maps, videos and photos are <b>not</b> touched.</p><p style="font-size:14px;line-height:1.5">🇧🇷 Apaga <b>todas as versões baixadas do jogo, menos a mais nova</b>. Teus saves, mods, mapas, vídeos e fotos <b>não</b> são mexidos.</p><p id="cinfo" style="font-size:13px;color:#9ad"></p><div class="row"><button class="btn" id="cno">Cancel / Cancelar</button><button class="btn pink" id="cyes">🧹 Clean / Limpar</button></div></div></div>
@@ -52,6 +52,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <div class="row"><div>Graphics backend<small>Changes how the GPU is used. Needs a launcher restart.</small></div><select id="be" style="min-width:200px">
   <option value="auto">Auto</option><option value="d3d11">Direct3D 11 (Windows)</option><option value="gl">OpenGL</option><option value="vulkan">Vulkan</option><option value="software">Software (no GPU, slow)</option></select></div>
  <div class="row" id="rsr" style="display:none"><div style="color:#ffd27a">Restart the launcher to apply.</div><button class="btn pink" onclick="L.restart()">Restart now</button></div>
+ <div class="row"><div>Background updates<small>Off by default. Finds and downloads new versions slowly (also after you close the launcher, and slower while you play). Never installs by itself: press CHECK UPDATES or use the phone in the game.</small></div><input type="checkbox" id="bgu" style="width:20px;height:20px"></div>
  <div class="row"><div>Keep launcher open while playing</div><input type="checkbox" id="ko" style="width:20px;height:20px"></div>
  <div class="row"><div>Game folder (saves, mods, maps)<small id="dd"></small></div><button class="btn" onclick="L.open('folder')">Open</button></div>
  <div class="row"><div>Downloaded versions<small id="inst"></small></div><div style="display:flex;gap:8px"><button class="btn" onclick="L.open('versions')">Open</button><button class="btn pink" id="cln">🧹 Clean</button></div></div>
@@ -68,7 +69,7 @@ function render(s){S=s;const L0=s.latest,ins=s.installed;const sel=$('ver'),old=
  ins.forEach(i=>{if(L0&&i.v==String(L0.v))return;if((s.releases||[]).some(r=>'r'+r.tag===i.v))return;const o=document.createElement('option');o.value=i.v;o.textContent='Game '+(i.game||'?')+(/^r/.test(i.v)?' (release)':' · '+fmtV(i.v));sel.appendChild(o)});
  if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='No version (offline)';sel.appendChild(o)}
  if([...sel.options].some(o=>o.value===old))sel.value=old;
- $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;
+ $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;$('bgu').checked=!!s.settings.bgUpd;
  const n=s.news||{};$('nv').textContent=L0?('Game '+(L0.game||'')+' · OS '+(L0.os||'')+' · build '+fmtV(L0.v)):'Offline';
  $('nl').innerHTML='';(n.items||NEWS).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('nl').appendChild(li)});
  $('upd').style.display=s.runtimeOld?'block':'none';
@@ -81,7 +82,8 @@ function cur(){const v=$('ver').value;if(v==='latest')return S.latest?String(S.l
 function have(v){return S&&S.installed.some(i=>i.v===v)}
 function upd(){const g=$('go'),v=cur();if(busy)return;g.disabled=!v;if(v&&have(v)){g.textContent='PLAY';g.className='play'}else{g.textContent='DOWNLOAD';g.className='';if(!S.online)g.disabled=true}}
 function note(t){$('st').textContent=t}
-$('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);
+$('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);$('bgu').onchange=async e=>{await L.set('bgUpd',e.target.checked);S.settings.bgUpd=e.target.checked};
+$('chk').onclick=async()=>{note('⟳ Checking updates…');const r=await L.bgInstall();if(r.err)return note('❌ '+r.err);render(r.s);note(r.none?'✅ Already up to date':'✅ Update installed! Press PLAY')};
 $('be').onchange=async e=>{const r=await L.set('backend',e.target.value);if(r.restart)$('rsr').style.display='flex'};
 $('fold').onclick=()=>L.open('folder');$('cln').onclick=()=>{const ins=S.installed||[];$('cinfo').textContent=ins.length+' version(s) / versão(ões) · ~'+Math.round(ins.reduce((a,i)=>a+(i.size||0),0)/1048576)+' MB';$('cov').style.display='flex'};$('cno').onclick=()=>$('cov').style.display='none';$('cyes').onclick=async()=>{$('cov').style.display='none';const r=await L.clean();render(r.s);note('🧹 '+r.n+' version(s) deleted / versão(ões) apagada(s) · '+r.mb+' MB freed / liberados')};$('tls').onclick=async()=>{note('🛠 Opening tools…');const r=await L.open('tools');note(r&&r.err?'❌ '+r.err:'🛠 Tools folder opened')};$('doc').onclick=e=>{e.stopPropagation();$('docm').classList.toggle('on')};addEventListener('click',()=>$('docm').classList.remove('on'));if(!/win/.test(navigator.platform.toLowerCase()))$('tls').style.display='none';$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
 async function dl(rv){if(busy)return;busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
@@ -89,7 +91,7 @@ async function dl(rv){if(busy)return;busy=true;const g=$('go');g.disabled=true;g
  if(r.err){note('❌ '+r.err);upd();return}render(r.s);note('✅ Up to date! Press PLAY')}
 $('go').onclick=async()=>{const v=cur();if(!v)return;if(have(v)){note('Starting game…');const r=await L.play(v);if(r.err)note('❌ '+r.err);return}dl(/^r/.test(v)?v:undefined)};
 // auto-update: a new game version downloads by itself as soon as the launcher sees it
-let autoV='';function autoUpd(s){if(!s.online||!s.latest||busy)return;const v=String(s.latest.v);if(have(v)||autoV===v)return;autoV=v;$('ver').value='latest';note('New version found, updating…');dl()}
+let autoV='';function autoUpd(s){if(s.bg&&s.bg.on){const b=s.bg;$('chk').style.boxShadow=b.pending?'0 0 14px #3cff9a':'';$('chk').title=b.pending?'Update downloaded: Game '+b.pending+' · click to install':b.busy?'Downloading update in background… '+Math.round(b.prog*100)+'%':'Check updates';if(b.pending)note('⬇ Game '+b.pending+' downloaded · press ⟳ to install');return}if(!s.online||!s.latest||busy)return;const v=String(s.latest.v);if(have(v)||autoV===v)return;autoV=v;$('ver').value='latest';note('New version found, updating…');dl()}
 L.onProg(p=>{const k=p.tot?Math.min(1,p.got/p.tot):0;$('pb').style.width=(k*100).toFixed(1)+'%';$('go').textContent=Math.floor(k*100)+'%';note('Downloading… '+(p.got/1048576).toFixed(1)+' / '+(p.tot/1048576).toFixed(1)+' MB')});
 L.onState(render);L.state().then(render);
 </script></body></html>

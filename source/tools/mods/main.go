@@ -62,12 +62,15 @@ func main() {
 	w.Bind("state", func() map[string]interface{} {
 		os.MkdirAll(dirM2(), 0755)
 		os.MkdirAll(dirMD(), 0755)
-		return map[string]interface{}{"js": list(dirM2(), ".js"), "txt": list(dirMD(), ".txt")}
+		os.MkdirAll(dirM1(), 0755)
+		return map[string]interface{}{"js": list(dirM2(), ".js"), "txt": list(dirMD(), ".txt"), "js1": list(dirM1(), ".js")}
 	})
 	w.Bind("setMod", func(k, name string, on bool) error {
 		d := dirM2()
 		if k == "md" {
 			d = dirMD()
+		} else if k == "m1" {
+			d = dirM1()
 		}
 		name = filepath.Base(name)
 		a, b := filepath.Join(d, name+".off"), filepath.Join(d, name)
@@ -93,6 +96,8 @@ func main() {
 		d := dirM2()
 		if k == "md" {
 			d = dirMD()
+		} else if k == "m1" {
+			d = dirM1()
 		}
 		os.MkdirAll(d, 0755)
 		openDir(d)
@@ -160,3 +165,6 @@ func main() {
 	w.Run()
 	logsOnExit()
 }
+
+// "mods" folder: the game also runs the .js mods in it
+func dirM1() string { return filepath.Join(gameRoot(), "mods") }

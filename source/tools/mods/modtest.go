@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"strings"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -79,9 +80,19 @@ func mtRun() {
 		mtFail("Jogo não encontrado: precisa do Neon Route Launcher (1.4 ou mais novo) na pasta do jogo")
 		return
 	}
-	mods := list(dirM2(), ".js")
+	// only the mods that are ON
+	mods := []ModInfo{}
+	mdir := []string{}
+	for _, d := range []string{dirM2(), dirM1()} {
+		for _, m := range list(d, ".js") {
+			if m.On {
+				mods = append(mods, ModInfo{Name: m.Name, On: true, Size: m.Size, Mod: m.Mod, Gen: m.Gen})
+				mdir = append(mdir, d)
+			}
+		}
+	}
 	if len(mods) == 0 {
-		mtFail("Nenhum mod .js na mods 2")
+		mtFail("Nenhum mod ligado na mods 2")
 		return
 	}
 	mtMu.Lock()
@@ -89,11 +100,8 @@ func mtRun() {
 	mtMu.Unlock()
 	tmp := filepath.Join(os.TempDir(), "neon-route-modtest")
 	os.MkdirAll(tmp, 0755)
-	for _, m := range mods {
-		f := filepath.Join(dirM2(), m.Name)
-		if !m.On {
-			f += ".off"
-		}
+	for i, m := range mods {
+		f := filepath.Join(mdir[i], m.Name)
 		mtMu.Lock()
 		mtState.Cur = m.Name
 		mtMu.Unlock()
@@ -101,7 +109,9 @@ func mtRun() {
 		src := filepath.Join(tmp, m.Name)
 		b, err := os.ReadFile(f)
 		res := mtResult{Name: m.Name}
-		if err == nil {
+		if err == nil && algoFail(string(b)) {
+			res.Err = "Erro de algoritmo: o mod definitivo não entendeu nenhuma linha (código ALG-0)"
+		} else if err == nil {
 			os.WriteFile(src, b, 0644)
 			out := src + ".result.json"
 			os.Remove(out)
@@ -132,3 +142,29 @@ func mtRun() {
 	mtState.Busy, mtState.Cur = false, ""
 	mtMu.Unlock()
 }
+
+// mod definitivo (.txt -> .js) where the algorithm understood 0 lines: it runs, but does nothing
+func algoFail(js string) bool {
+	if !strings.Contains(js, "// MOD DEFINITIVO") {
+		return false
+	}
+	ls := strings.Split(js, "\n")
+	orders := 0
+	for _, l := range ls[1:] {
+		if !strings.HasPrefix(l, "//   ") {
+			break
+		}
+		orders++
+	}
+	bad := 0
+	if i := strings.Index(js, "// NÃO ENTENDI:"); i >= 0 {
+		for _, l := range strings.Split(js[i:], "\n")[1:] {
+			if !strings.HasPrefix(l, "//   ") {
+				break
+			}
+			bad++
+		}
+	}
+	return orders > 0 && bad >= orders
+}
+

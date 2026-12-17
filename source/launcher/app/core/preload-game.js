@@ -26,7 +26,8 @@ if(ROOT){
     async resolve(h){if(!h||!h.p)return null;const r=path.relative(this.p,h.p);return r.startsWith('..')?null:r.split(path.sep).filter(Boolean)}
     async queryPermission(){return'granted'}async requestPermission(){return'granted'}async isSameEntry(o){return!!o&&o.p===this.p}}
   try{fs.mkdirSync(ROOT,{recursive:true})}catch(e){}
-  window.RNDesk={v:LVER||'',dir:ROOT,root:()=>new DH(ROOT,true),open:()=>{try{require('electron').shell.openPath(ROOT)}catch(e){}}};
+  const IR=require('electron').ipcRenderer;
+  window.RNDesk={upd:{state:()=>IR.invoke('bgState'),install:()=>IR.invoke('bgInstall')},v:LVER||'',dir:ROOT,root:()=>new DH(ROOT,true),open:()=>{try{require('electron').shell.openPath(ROOT)}catch(e){}}};
   window.showDirectoryPicker=async()=>new DH(ROOT,true);
 }
 // "debug" mod test: no video (offscreen 160x90), no traffic/NPCs unless the mod uses them, game time runs as fast as the CPU can, input 10000x faster than a human
@@ -38,7 +39,10 @@ if(TST){const T=JSON.parse(Buffer.from(TST,'base64').toString('utf8'));const {ip
   try{Object.defineProperty(Document.prototype,'hidden',{configurable:true,get:()=>false});Object.defineProperty(Document.prototype,'visibilityState',{configurable:true,get:()=>'visible'});Document.prototype.hasFocus=()=>true}catch(e){}
   // virtual clock: every frame = 1/60 s of game time, frames run back to back
   let VT=0;const P0=performance.now.bind(performance);performance.now=()=>VT;
-  window.requestAnimationFrame=cb=>setTimeout(()=>{VT+=1000/60;try{cb(VT)}catch(e){LE.push(String(e&&e.stack||e).slice(0,400))}},0);window.cancelAnimationFrame=id=>clearTimeout(id);
+  // frames back to back with no 4 ms timer clamp (MessageChannel), volume 0
+  const MQ=new Map();let MID=0;const MC=new MessageChannel();MC.port1.onmessage=()=>{const a=[...MQ.values()];MQ.clear();VT+=1000/60;for(const cb of a)try{cb(VT)}catch(e){LE.push(String(e&&e.stack||e).slice(0,400))}};
+  window.requestAnimationFrame=cb=>{const id=++MID;MQ.set(id,cb);if(MQ.size===1)MC.port2.postMessage(0);return id};window.cancelAnimationFrame=id=>MQ.delete(id);
+  try{const AC=window.AudioContext;window.AudioContext=window.webkitAudioContext=class extends AC{constructor(o){super(o);try{this.suspend()}catch(e){}}resume(){return Promise.resolve()}};HTMLMediaElement.prototype.play=function(){this.muted=true;return Promise.resolve()}}catch(e){}
   const errs=[],GE=[],LE=[];let done=false;const nm=T.name;
   const oe=console.error.bind(console);console.error=(...a)=>{const s=a.map(x=>x&&x.stack?x.stack:String(x)).join(' ');if(String(a[0]).startsWith('mod '+nm))errs.push(s.slice(0,600));oe(...a)};
   addEventListener('error',e=>{const st=(e.error&&e.error.stack)||e.message||'';GE.push(String(st).slice(0,200));if(/anonymous|Function|eval/.test(st))errs.push(String(st).slice(0,600))});
@@ -57,7 +61,7 @@ if(TST){const T=JSON.parse(Buffer.from(TST,'base64').toString('utf8'));const {ip
       // menus/popups (first-run screens, pause) must not stop the game during the test
       if(step++%5===0)try{const fm=G('freeMenu');if(typeof fm==='function')fm(false);else if(F.setMenu)F.setMenu(false)}catch(e){}
       // ~20 s of game time with random keys + clicks
-      if(!process.env.RN_MT_NOINPUT)for(let i=0;i<6;i++){const k=KEYS[Math.random()*KEYS.length|0];kev('keydown',k);setTimeout(()=>kev('keyup',k),Math.random()*30)}click();
+      if(!process.env.RN_MT_NOINPUT)for(let i=0;i<24;i++){const k=KEYS[Math.random()*KEYS.length|0];kev('keydown',k);setTimeout(()=>kev('keyup',k),Math.random()*15)}for(let i=0;i<8;i++)click();
       if(errs.length){clearInterval(iv);return fin({ok:false,err:errs[0]})}
       if(VT-frames0>20000&&((window.__rnT|0)>=300||VT-frames0>90000)){clearInterval(iv);try{F.modRun(nm,null)}catch(e){}setTimeout(()=>fin(errs.length?{ok:false,err:errs[0]}:{ok:true}),50)}},2)})}
 

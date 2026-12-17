@@ -23,18 +23,18 @@ module.exports=function(C){
       S.sc=st;save()}}catch(e){}}
   if(!MT)setTimeout(shortcut,1500);
   if(INU&&process.platform==='win32')try{require('child_process').execFile('attrib',['+h',EXE],{windowsHide:true},()=>{})}catch(e){}const VD=path.join(UD,'versions');fs.mkdirSync(VD,{recursive:true});
-  const SF=path.join(UD,'settings.json');let S=Object.assign({renderer:'webgl2',backend:'auto',keepOpen:false},C.settings);
+  const SF=path.join(UD,'settings.json');let S=Object.assign({renderer:'webgl2',backend:'auto',keepOpen:false,bgUpd:false},C.settings);
   const save=()=>{try{fs.writeFileSync(SF,JSON.stringify(S))}catch(e){}};
   let gpuName='';app.getGPUInfo('basic').then(i=>{const d=(i.gpuDevice||[]).find(x=>x.active)||(i.gpuDevice||[])[0];gpuName=d?((d.driverVendor||'')+' '+(d.deviceString||('vendor 0x'+(d.vendorId||0).toString(16)))).trim():''}).catch(()=>{});
   let win=null,game=null,latest=null,rels=[],online=C.status!=='offline';
-  const installed=()=>fs.readdirSync(VD).filter(d=>fs.existsSync(path.join(VD,d,'game.html'))).map(d=>{let m={};try{m=JSON.parse(fs.readFileSync(path.join(VD,d,'meta.json'),'utf8'))}catch(e){}return{v:d,game:m.game||'',os:m.os||'',size:m.size||0}}).sort((a,b)=>b.v.localeCompare(a.v));
+  const installed=()=>fs.readdirSync(VD).filter(d=>d[0]!=='.'&&fs.existsSync(path.join(VD,d,'game.html'))).map(d=>{let m={};try{m=JSON.parse(fs.readFileSync(path.join(VD,d,'meta.json'),'utf8'))}catch(e){}return{v:d,game:m.game||'',os:m.os||'',size:m.size||0}}).sort((a,b)=>b.v.localeCompare(a.v));
   async function refresh(){try{latest=JSON.parse((await get(PAGES+'versao.json',5000)).toString());online=true}catch(e){online=false}
     // every GitHub release = one game version (6.0, 6.1, 6.2...) the player can pick
     try{const a=JSON.parse((await get('https://api.github.com/repos/sobt-games/neon-route/releases?per_page=100',8000)).toString());
       rels=a.map(r=>{const g=(r.assets||[]).find(x=>/^Neon-Route-Game.*\.html$/i.test(x.name));return g&&{tag:String(r.tag_name).replace(/^v/,''),url:g.browser_download_url,size:g.size,date:r.published_at}}).filter(Boolean)
         .sort((x,y)=>cmp(y.tag,x.tag))}catch(e){}
     return state()}
-  function state(){const i=info();return{dataDir:ROOT,latest,releases:rels,installed:installed(),settings:S,online,launcher:C.v,runtime:process.versions.electron,platform:process.platform,status:C.status,
+  function state(){const i=info();const pi=pendInfo();return{bg:{on:!!S.bgUpd,busy:bgBusy,prog:bgProg,pending:pi?pi.game:null},dataDir:ROOT,latest,releases:rels,installed:installed(),settings:S,online,launcher:C.v,runtime:process.versions.electron,platform:process.platform,status:C.status,
     runtimeOld:!!(i&&i.runtime&&cmp(process.versions.electron,i.runtime)<0),runtimeUrl:i&&(process.platform==='win32'?i.win:i.linux),news:i&&i.news||null,gpu:app.getGPUFeatureStatus(),gpuName}}
   const info=()=>C.info;
   // smart update: content-defined chunks (same as release/tools/cdc.py). Chunks already in an older downloaded version are reused,
@@ -42,16 +42,37 @@ module.exports=function(C){
   const GEAR=(()=>{let x=0x9E3779B9>>>0;const g=new Uint32Array(256);for(let i=0;i<256;i++){x=(x^(x<<13))>>>0;x=(x^(x>>>17))>>>0;x=(x^(x<<5))>>>0;g[i]=x}return g})();
   function cdc(b){const out=[];let s=0,h=0;const n=b.length;for(let i=0;i<n;){h=((h<<1)+GEAR[b[i]])>>>0;i++;const L=i-s;
     if((L>=16384&&(h&0x7FFF)===0)||L>=262144||i===n){out.push([s,L,crypto.createHash('sha256').update(b.subarray(s,i)).digest('hex').slice(0,16)]);s=i;h=0}}return out}
-  async function smart(L,dir){const man=JSON.parse((await get(PAGES+L.cdc,15000)).toString());if(!man||!man.c)throw 0;
+  async function smart(L,dir,slow){const man=JSON.parse((await get(PAGES+L.cdc,15000)).toString());if(!man||!man.c)throw 0;
     const have=new Map();for(const o of installed().slice(0,3)){try{const b=fs.readFileSync(path.join(VD,o.v,'game.html'));for(const[s0,l,h]of cdc(b))if(!have.has(h))have.set(h,b.subarray(s0,s0+l))}catch(e){}}
-    if(!have.size)throw 0;
+    if(!have.size&&!slow)throw 0;
     let off=0;const parts=[],need=[];for(const[l,h]of man.c){const b=have.get(h);if(b&&b.length===l)parts.push(b);else{parts.push(null);need.push([parts.length-1,off,l])}off+=l}
     const tot=need.reduce((a,x)=>a+x[2],0);let got=0;
     for(let i=0;i<need.length;){let j=i;while(j+1<need.length&&need[j+1][1]===need[j][1]+need[j][2])j++;
-      const a=need[i][1],z=need[j][1]+need[j][2]-1;const r=await net.fetch(PAGES+L.file,{headers:{Range:'bytes='+a+'-'+z,'Accept-Encoding':'identity'},cache:'no-store'});
-      if(r.status!==206)throw 0;const b=Buffer.from(await r.arrayBuffer());if(b.length!==z-a+1)throw 0;
+      const a=need[i][1],z=need[j][1]+need[j][2]-1;const bs=[];
+      // background: small pieces, slowly while the game is open
+      for(let q=a;q<=z;q+=slow?524288:1e12){const q2=Math.min(z,q+(slow?524287:1e12));const r=await net.fetch(PAGES+L.file,{headers:{Range:'bytes='+q+'-'+q2,'Accept-Encoding':'identity'},cache:'no-store'});
+        if(r.status!==206)throw 0;const p=Buffer.from(await r.arrayBuffer());if(p.length!==q2-q+1)throw 0;bs.push(p);if(slow){bgProg=(got+(q2-a+1))/(tot||1);await new Promise(o=>setTimeout(o,game?1500:120))}}
+      const b=Buffer.concat(bs);
       for(let k=i;k<=j;k++){const[pi,o,l]=need[k];parts[pi]=b.subarray(o-a,o-a+l)}got+=b.length;if(win)win.webContents.send('prog',{got,tot});i=j+1}
     const b=Buffer.concat(parts);if(crypto.createHash('sha256').update(b).digest('hex')!==(L.sha256||man.sha256))throw 0;return{b,saved:b.length-tot}}
+  // ⬇ background updates (⚙, off by default): find + download a new game version slowly, never install it by itself.
+  // Installs only with CHECK UPDATES (launcher) or the phone OS update screen in the game. Keeps running after closing until the download ends.
+  const PD=path.join(VD,'.pending');let bgBusy=false,bgQuit=false,bgProg=0;
+  const pendInfo=()=>{try{const m=JSON.parse(fs.readFileSync(path.join(PD,'meta.json'),'utf8'));return fs.existsSync(path.join(PD,'game.html'))?m:null}catch(e){return null}};
+  const newer=()=>latest&&!installed().some(i=>i.v===String(latest.v))?latest:null;
+  async function bgRun(){if(MT||!S.bgUpd||bgBusy)return;try{await refresh()}catch(e){}const L=newer();if(!L||!L.cdc){quitIfDone();return}const p=pendInfo();if(p&&p.v===String(L.v)){quitIfDone();return}
+    bgBusy=true;bgProg=0;tell();try{const r=await smart(L,null,true);fs.rmSync(PD,{recursive:true,force:true});fs.mkdirSync(PD,{recursive:true});fs.writeFileSync(path.join(PD,'game.html'),r.b);
+      fs.writeFileSync(path.join(PD,'meta.json'),JSON.stringify({v:String(L.v),game:L.game,os:L.os||'',size:r.b.length,rel:false}))}catch(e){}bgBusy=false;tell();quitIfDone()}
+  function bgInstall(){const p=pendInfo();if(!p)return false;const d=path.join(VD,p.v);fs.rmSync(d,{recursive:true,force:true});fs.renameSync(PD,d);
+    installed().filter(o=>!/^r/.test(o.v)).slice(1).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));return true}
+  const tell=()=>{try{if(win&&!win.isDestroyed())win.webContents.send('st',state())}catch(e){}};
+  function quitIfDone(){if(bgQuit&&!bgBusy)app.quit()}
+  const quitSoon=()=>{if(bgBusy){bgQuit=true;try{if(process.platform==='darwin')app.dock.hide()}catch(e){}}else app.quit()};
+  app.removeAllListeners('window-all-closed');app.on('window-all-closed',()=>quitSoon());
+  setTimeout(bgRun,20000);setInterval(bgRun,10*60000);
+  ipcMain.handle('bgState',()=>{const p=pendInfo(),n=newer();return{on:!!S.bgUpd,busy:bgBusy,prog:bgProg,pending:p?{game:p.game,v:p.v}:null,newer:n?n.game:null}});
+  // CHECK UPDATES / phone OS: install what was downloaded; nothing downloaded yet -> download now and install
+  ipcMain.handle('bgInstall',async()=>{try{if(bgInstall())return{ok:1,s:state()};await refresh();if(newer()){await download();return{ok:1,s:state()}}return{ok:1,none:1,s:state()}}catch(e){return{err:e.message}}});
   async function download(rv){let L,url;
     if(rv){const x=rels.find(o=>o.tag===String(rv).replace(/^r/,''));if(!x)throw new Error('Version not found');L={v:'r'+x.tag,game:x.tag,size:x.size,rel:1};url=x.url}
     else{if(!latest)await refresh();if(!latest)throw new Error('No internet');L=latest;url=PAGES+L.file+'?t='+Date.now()}
@@ -79,7 +100,7 @@ module.exports=function(C){
     game.webContents.setWindowOpenHandler(({url})=>{if(/^https?:/.test(url))shell.openExternal(url);return{action:'deny'}});
     game.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){game.setFullScreen(!game.isFullScreen());e.preventDefault()}});
     game.loadFile(f,{hash:S.renderer==='webgl1'?'gl1':''});
-    game.on('closed',()=>{game=null;if(win&&!win.isDestroyed()){win.show();win.webContents.send('st',state())}else app.quit()});
+    game.on('closed',()=>{game=null;if(win&&!win.isDestroyed()){win.show();win.webContents.send('st',state())}else quitSoon()});
     // launcher closes when the game opens (frees its memory/GPU); closing the game quits
     if(!S.keepOpen&&win){const w=win;win=null;w.destroy()}}
   // runs the game hidden (offscreen, no video, tiny canvas, fresh test save), loads the mod, plays it very fast with random input, writes ok/error and quits
@@ -93,7 +114,7 @@ module.exports=function(C){
     const T=Buffer.from(JSON.stringify({name:path.basename(MT),code})).toString('base64');
     const w=new BrowserWindow({width:160,height:90,show:false,webPreferences:{offscreen:true,partition:'modtest',preload:path.join(C.dir,'preload-game.js'),
       additionalArguments:['--rn-r=webgl1','--rn-d='+TR,'--rn-h='+path.join(TR,'h'),'--rn-v='+C.v,'--rn-test='+T],sandbox:false,contextIsolation:false,backgroundThrottling:false}});
-    try{w.webContents.setFrameRate(1)}catch(e){}
+    try{w.webContents.setFrameRate(1);w.webContents.setAudioMuted(true)}catch(e){}
     const to=setTimeout(()=>out({ok:false,err:'timeout: the game did not finish the test in 120 s'}),120000);
     ipcMain.once('modtest',(e,r)=>{clearTimeout(to);try{w.destroy()}catch(x){}try{fs.rmSync(TR,{recursive:true,force:true})}catch(x){}out(Object.assign(r,{game:g.game||g.v}))});
     w.webContents.on('render-process-gone',(e,d)=>{clearTimeout(to);out({ok:false,err:'game crashed ('+d.reason+')'})});
@@ -128,6 +149,6 @@ module.exports=function(C){
   win=new BrowserWindow({width:1100,height:660,minWidth:900,minHeight:560,backgroundColor:'#090414',autoHideMenuBar:true,title:'Neon Route Launcher',icon:path.join(C.dir,'icon.png'),
     webPreferences:{preload:path.join(C.dir,'preload-ui.js'),contextIsolation:true,sandbox:false}});
   win.setMenu(null);win.loadFile(path.join(C.dir,'ui.html'));
-  win.on('closed',()=>{win=null;if(!game)app.quit()});
+  win.on('closed',()=>{win=null;if(!game)quitSoon()});
   refresh().then(s=>win&&win.webContents.send('st',s));
 };

@@ -680,6 +680,7 @@ $('bGfx').onclick=()=>{initAudio();openGfx('menu')};$('fGfx').onclick=()=>openGf
 if(typeof FULL!=='undefined')setTimeout(()=>{const b=$('fReset');if(b)b.onclick=()=>{if(FM&&FM.resetArea)FM.resetArea();freeMenu(false)}},0);
 function freeMenu(on){show('fMenu',on);if(on)renderAud();if(FM)FM.setMenu(on);if(on)$('fCont').focus()}
 function startFree(){
+ try{window.__rnHouseStart=!M2OFF()&&localStorage.getItem('rnHouseMods')==='1'}catch(e){}
  // basicao WebGL 1.0: liga o modo batata sozinho (so na 1a vez; depois tu escolhe)
  try{if(window.__rnGL1&&!localStorage.getItem('rotaNeon.batAuto')){localStorage.setItem('rotaNeon.batAuto','1');Object.assign(gfx,BATP);save()}}catch(e){}
  initAudio();state='free';cancelAnimationFrame(raf);show('menu',0);show('over',0);show('pause',0);show('hud',0);show('bNitro',0);cv.style.display='none';
@@ -1173,7 +1174,8 @@ async function m2Load(root){const F=window.__rnFM;if(!F||!F.modRun)return;if(M2O
  let on=!M2OFF();/* mods sempre ligados: so o atalho Vanilla Game desliga */
  {let wr=[];try{wr=JSON.parse(localStorage.getItem('rotaNeon.m2ex')||'[]')}catch(e){}let ch=0;try{await md.getFileHandle('LEIA.txt')}catch(e){await rnTxt(md,'LEIA.txt',M2_TXT.replace(/\r?\n/g,'\r\n'))}
   for(const k in M2_EX)if(wr.indexOf(k)<0){let ex=false;try{await md.getFileHandle(k);ex=true}catch(e){}if(!ex)await rnTxt(md,k,M2_EX[k].replace(/\r?\n/g,'\r\n'));wr.push(k);ch=1}if(ch)try{localStorage.setItem('rotaNeon.m2ex',JSON.stringify(wr))}catch(e){}}
- const seen=new Set();if(on)for await(const[n,h]of md.entries()){if(h.kind!=='file'||!/\.js$/i.test(n))continue;seen.add(n);const f=await h.getFile(),k=f.size+':'+f.lastModified;if(m2Keys.get(n)===k)continue;m2Keys.set(n,k);F.modRun(n,await f.text())}
+ const seen=new Set();let hm=0;if(on)for await(const[n,h]of md.entries()){if(h.kind!=='file'||!/\.js$/i.test(n))continue;seen.add(n);const f=await h.getFile(),k=f.size+':'+f.lastModified;if(m2Keys.get(n)===k)continue;m2Keys.set(n,k);const cd=await f.text();if(/\b(casa|house|cama|bed|geladeira|fridge)\b/i.test(cd))hm=1;F.modRun(n,cd)}
+ try{localStorage.setItem('rnHouseMods',hm?'1':'0')}catch(e){}
  if(on)try{const mm=await root.getDirectoryHandle('mods');for await(const[n,h]of mm.entries()){if(h.kind!=='file'||!/\.js$/i.test(n))continue;const nk='mods/'+n;seen.add(nk);const f=await h.getFile(),k=f.size+':'+f.lastModified;if(m2Keys.get(nk)===k)continue;m2Keys.set(nk,k);F.modRun(nk,await f.text())}}catch(e){}
  // engrenagem > "Procurar mods em todas as subpastas" (ferramentas .exe): .js em qualquer pasta do jogo, relido a cada 10 s
  if(on&&Date.now()-(m2Load.pt||0)>1e4){m2Load.pt=Date.now();await m2PackRead(root)}
@@ -1413,7 +1415,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'7.0',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'7.1',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -1438,6 +1440,10 @@ async function hotRestart(){let fr=null,st=null;if(state==='free'&&FM){try{st=FM
  if(fr){const im=document.createElement('img');im.src=fr;im.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:99999';document.body.appendChild(im)}
  try{await bkWrite(true)}catch(e){}window.__rnNoAsk=1;location.reload()}
 window.__rnUpd={check:updCheck,apply:updApply,auto:autoUpd};
+// launcher (1.10+): updates go through the launcher (background download, install only when the player asks)
+if(window.RNDesk&&RNDesk.upd){const PT=()=>L===TX.pt;window.__rnUpd={auto:()=>false,
+ check:async()=>{const s=await RNDesk.upd.state();const it=[];if(s.pending)it.push({k:'jogo',t:(PT()?'Jogo ':'Game ')+s.pending.game+(PT()?' (já baixado)':' (downloaded)')});else if(s.newer)it.push({k:'jogo',t:(PT()?'Jogo ':'Game ')+s.newer});return{items:it,via:true,info:null}},
+ apply:async onP=>{onP=onP||(()=>{});onP(.15,PT()?'Instalando…':'Installing…');const r=await RNDesk.upd.install();if(r&&r.err)throw new Error(r.err);onP(1,PT()?'✅ Instalado! Vale quando abrir o jogo de novo':'✅ Installed! Applies next time you open the game')}}}
 // zoeira no console (F12): rotaneon() = 500 carros na casa, S = 5 mil, S de novo = 10 mil, SY = 50 mil, limpar = tira. Nada fica salvo.
 {let zN=0;const z=n=>{const F=window.__rnFM;if(!F||!F.zoeira||state!=='free')return'⚠️ Entra no modo livre primeiro';zN=F.zoeira(n);return zN?'🚗 '+zN.toLocaleString('pt-BR')+' carros na tua casa!':'🧹 Casa limpa'};
  window.rotaneon=n=>z(n==null?500:n);const gz=(k,f)=>{try{Object.defineProperty(window,k,{configurable:true,get:f})}catch(e){}};

@@ -17,15 +17,16 @@ textarea{min-height:120px;resize:vertical}
 </style></head><body>
 <header><div class="logo">🧩</div><div><h1>GERENCIADOR DE MODS</h1><div class="sub">Rota Neon · liga, desliga e pré-carrega mods pro próximo boot</div></div><div class="hbtn"><button class="ghost" id="other">🗺️ Conversor de Mapas</button><button class="gear" id="gear" title="Configurações">⚙️</button></div></header>
 <main>
- <div class="card hero"><div class="big">🚀</div><div class="tx"><b data-boot></b><span id="pk">…</span></div><button id="bt">Ligar</button><button class="ghost" id="rp">📦 Empacotar agora</button></div>
+ <div class="card hero"><div class="big">🚀</div><div class="tx"><b data-boot></b><span id="pk">…</span></div><button id="bt" style="display:none">Ligar</button><button class="ghost" id="rp">📦 Empacotar agora</button></div>
  <div class="cols">
   <div class="card"><h2>📂 mods 2 <span class="muted" style="font-weight:500">(.js)</span><button class="ghost" style="margin-left:auto;padding:6px 10px" onclick="openDir('m2')">Abrir pasta</button></h2><div class="list" id="lj"></div></div>
+  <div class="card"><h2>📂 mods <span class="muted" style="font-weight:500">(.js)</span><button class="ghost" style="margin-left:auto;padding:6px 10px" onclick="openDir('m1')">Abrir pasta</button></h2><div class="list" id="l1"></div></div>
   <div class="card"><h2>📜 permanent mods <span class="muted" style="font-weight:500">(.txt em inglês)</span><button class="ghost" style="margin-left:auto;padding:6px 10px" onclick="openDir('md')">Abrir pasta</button></h2><div class="list" id="lt"></div></div>
  </div>
  <div class="card"><h2>✨ Novo mod definitivo</h2>
   <div class="row" style="flex-wrap:nowrap"><input class="tx" id="nn" placeholder="nome do mod (ex.: flash)" style="max-width:260px"><div class="ex">Clica pra adicionar: <code>i run at 900 km/h</code> <code>fire trail</code> <code>fire from my legs</code> <code>super jump</code> <code>no police</code> <code>cars go 2000 km/h</code> <code>infinite fuel</code> <code>money magnet</code> <code>when i press j jump forward 60 meters</code> <code>every 10 seconds give me 1000 money</code> <code>falling cubes</code> <code>say "hello"</code></div></div>
   <textarea id="tt" style="margin-top:10px" placeholder="Uma ordem por linha, em inglês…"></textarea>
-  <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="sv">💾 Criar mod</button></div>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="sv">💾 Criar mod</button></div><div id="svr" class="kv" style="margin-top:8px;font-size:14px;opacity:1"></div>
  </div>
 </main><div class="toast" id="toast"></div>
 <script>
@@ -36,13 +37,23 @@ let sig='';
 function item(k,m){const ic=k==='m2'?'🧩':'📜';return`<div class="it${m.on?'':' off'}"><div class="ic">${ic}</div><div class="nm"><b title="${m.name}">${m.name}</b><span>${kb(m.size)} · ${dt(m.mod)}${m.gen?' · gerado do .txt':''}</span></div><div class="tg${m.on?' on':''}" data-k="${k}" data-n="${encodeURIComponent(m.name)}" title="liga/desliga"></div></div>`}
 async function refresh(force){const s=await window.state();const ns=JSON.stringify(s);if(!force&&ns===sig)return;sig=ns;
  $('#lj').innerHTML=s.js.length?s.js.map(m=>item('m2',m)).join(''):'<div class="empty">Nenhum mod .js ainda</div>';
+ $('#l1').innerHTML=(s.js1||[]).length?s.js1.map(m=>item('m1',m)).join(''):'<div class="empty">Nenhum mod .js ainda</div>';
  $('#lt').innerHTML=s.txt.length?s.txt.map(m=>item('md',m)).join(''):'<div class="empty">Nenhum mod definitivo ainda.<br>Cria um ali embaixo 👇</div>';
  document.querySelectorAll('.list .tg').forEach(e=>e.onclick=async()=>{const on=!e.classList.contains('on');await window.setMod(e.dataset.k,decodeURIComponent(e.dataset.n),on);toast(on?'✅ Ligado':'⏸️ Desligado');refresh(true);bootUI()})}
 window.onBoot=st=>{$('#bt').textContent=st.on?'Desligar':'Ligar';$('#bt').className=st.on?'ghost':'';$('#pk').textContent='📦 Pré-carregado: '+st.js+' mod(s) .js + '+st.txt+' definitivo(s) · '+dt(st.t)};
 $('#bt').onclick=async()=>{const st=await window.bootState();const r=await window.setBoot(!st.on);bootUI(r);toast(r.on?'🧩 Mods vão rodar no próximo boot':'Mods desligados no próximo boot')};
 $('#rp').onclick=async()=>{bootUI(await window.bootState());toast('📦 Empacotado!')};
 document.querySelectorAll('.ex code').forEach(c=>c.onclick=()=>{const t=$('#tt');t.value=(t.value&&!t.value.endsWith('\n')?t.value+'\n':t.value)+c.textContent;t.focus()});
-$('#sv').onclick=async()=>{const n=$('#nn').value.trim(),t=$('#tt').value.trim();if(!n||!t)return toast('Escreve o nome e as ordens');try{await window.newTxt(n,t);$('#nn').value='';$('#tt').value='';toast('✨ Mod "'+n+'" criado! O jogo transforma em .js sozinho');refresh(true);bootUI()}catch(e){toast('❌ '+e)}};
+// criar mod definitivo: mostra na hora se deu certo, "Erro de algoritmo" (nao entendeu nada) ou outro erro com resumo + codigo
+$('#sv').onclick=async()=>{const n=$('#nn').value.trim(),t=$('#tt').value.trim(),out=$('#svr');const say=(h,c)=>{out.innerHTML=h;out.style.color=c;toast(out.textContent)};if(!n||!t)return toast('Escreve o nome e as ordens');
+ const B=$('#sv');B.disabled=true;try{
+ try{await window.newTxt(n,t)}catch(e){return say('❌ Não deu pra salvar o mod: '+String(e).replace(/^Error: /,'')+' · código E-WRITE','#ff5c7a')}
+ if(!await enLoad())return say('⚠️ Mod salvo, mas não consegui baixar o algoritmo (sem internet?). O jogo transforma em .js quando abrir.','#ffd23f');
+ let r;try{try{window.__rnKB=JSON.parse(await window.knowledge()||'{}')}catch(e){}r=enMod(t,n)}catch(e){return say('❌ O algoritmo travou: '+String(e&&e.message||e)+' · código E-ALG-CRASH','#ff5c7a')}
+ try{await window.writeJs(n,r.js,t)}catch(e){return say('❌ Não deu pra criar o .js: '+String(e).replace(/^Error: /,'')+' · código E-JS','#ff5c7a')}
+ $('#nn').value='';$('#tt').value='';refresh(true);bootUI();
+ if(!r.ok)return say('❌ Erro de algoritmo: não entendi nenhuma ordem de "'+n+'". Usa as frases de exemplo ali em cima.','#ff5c7a');
+ say(r.bad?'⚠️ Mod "'+n+'" criado: '+r.ok+' ordem(ns) funcionando, '+r.bad+' não entendi.':'✅ Mod "'+n+'" criado e funcionando: '+r.ok+' ordem(ns).',r.bad?'#ffd23f':'#7dff5c')}finally{B.disabled=false}};
 // 🧠 algoritmo (mesmo do jogo, baixado do GitHub): converte os .txt mesmo com o jogo fechado
 let enOK=null;function enLoad(){if(enOK)return enOK;return enOK=new Promise(ok=>{const tryU=(us)=>{if(!us.length){enOK=null;return ok(false)}const sc=document.createElement('script');sc.src=us[0]+'?t='+Date.now();sc.onload=()=>ok(typeof enMod==='function');sc.onerror=()=>{sc.remove();tryU(us.slice(1))};document.head.appendChild(sc)};tryU(['https://sobt-games.github.io/neon-route/enmod.js','https://craudeeee.github.io/neon-route/enmod.js','https://raw.githubusercontent.com/sobt-games/neon-route/main/enmod.js','https://raw.githubusercontent.com/CRAUDEEEE/neon-route/main/enmod.js'])})}
 async function convTick(){try{const p=await window.pending();if(!p||!p.length)return;if(!await enLoad())return;try{const kb=JSON.parse(await window.knowledge()||'{}');window.__rnKB=kb}catch(e){}
