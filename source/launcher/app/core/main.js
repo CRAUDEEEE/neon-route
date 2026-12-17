@@ -108,7 +108,8 @@ module.exports=function(C){
       catch(e){return{err:'Could not download the tools: '+e.message}}}
     shell.openPath(t);return{ok:1}}
   ipcMain.handle('state',()=>state());ipcMain.handle('refresh',()=>refresh());
-  ipcMain.handle('download',async(e,rv)=>{try{return{ok:1,s:await download(rv)}}catch(e){return{err:e.message}}});
+  // a new build can be mid-deploy on GitHub Pages (404 for a few seconds): refresh and try again, 3 times
+  ipcMain.handle('download',async(e,rv)=>{for(let i=0;i<3;i++){try{return{ok:1,s:await download(rv)}}catch(err){if(i===2||!/HTTP (404|5)/.test(String(err&&err.message)))return{err:err.message};if(win)win.webContents.send('prog',{got:0,tot:1});await new Promise(r=>setTimeout(r,15000));await refresh()}}});
   ipcMain.handle('play',(e,v)=>{try{play(v);return{ok:1}}catch(e){return{err:e.message}}});
   ipcMain.handle('set',(e,k,v)=>{const rs=k==='backend'&&S.backend!==v;S[k]=v;save();return{restart:rs}});
   ipcMain.handle('restart',()=>{app.relaunch();app.exit(0)});
