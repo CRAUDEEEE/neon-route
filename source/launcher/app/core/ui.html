@@ -47,13 +47,14 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <button class="ib" id="cfg" title="Settings">⚙</button>
 </div>
 <div id="docm"><button onclick="L.open('releases')">📦 Releases (all versions)</button><button onclick="L.open('readme')">📖 README</button></div>
+<div id="cov" style="position:fixed;inset:0;background:rgba(5,2,12,.75);display:none;align-items:center;justify-content:center;z-index:9"><div class="card"><h2>🧹 CLEAN / FAXINA</h2><p style="font-size:14px;line-height:1.5">🇺🇸 Deletes <b>every downloaded game version except the newest</b>. Your saves, mods, maps, videos and photos are <b>not</b> touched.</p><p style="font-size:14px;line-height:1.5">🇧🇷 Apaga <b>todas as versões baixadas do jogo, menos a mais nova</b>. Teus saves, mods, mapas, vídeos e fotos <b>não</b> são mexidos.</p><p id="cinfo" style="font-size:13px;color:#9ad"></p><div class="row"><button class="btn" id="cno">Cancel / Cancelar</button><button class="btn pink" id="cyes">🧹 Clean / Limpar</button></div></div></div>
 <div id="ov"><div class="card"><h2>SETTINGS</h2>
  <div class="row"><div>Graphics backend<small>Changes how the GPU is used. Needs a launcher restart.</small></div><select id="be" style="min-width:200px">
   <option value="auto">Auto</option><option value="d3d11">Direct3D 11 (Windows)</option><option value="gl">OpenGL</option><option value="vulkan">Vulkan</option><option value="software">Software (no GPU, slow)</option></select></div>
  <div class="row" id="rsr" style="display:none"><div style="color:#ffd27a">Restart the launcher to apply.</div><button class="btn pink" onclick="L.restart()">Restart now</button></div>
  <div class="row"><div>Keep launcher open while playing</div><input type="checkbox" id="ko" style="width:20px;height:20px"></div>
  <div class="row"><div>Game folder (saves, mods, maps)<small id="dd"></small></div><button class="btn" onclick="L.open('folder')">Open</button></div>
- <div class="row"><div>Downloaded versions<small id="inst"></small></div><button class="btn" onclick="L.open('versions')">Open</button></div>
+ <div class="row"><div>Downloaded versions<small id="inst"></small></div><div style="display:flex;gap:8px"><button class="btn" onclick="L.open('versions')">Open</button><button class="btn pink" id="cln">🧹 Clean</button></div></div>
  <div class="row"><div>Launcher<small id="lv"></small></div><button class="btn" onclick="L.open('releases')">Releases</button></div>
  <div class="row"><div></div><button class="btn pink" onclick="ov.classList.remove('on')">Close</button></div>
 </div></div>
@@ -72,7 +73,7 @@ function render(s){S=s;const L0=s.latest,ins=s.installed;const sel=$('ver'),old=
  $('nl').innerHTML='';(n.items||NEWS).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('nl').appendChild(li)});
  $('upd').style.display=s.runtimeOld?'block':'none';
  $('inst').textContent=ins.length?ins.map(i=>'Game '+(i.game||'?')+(/^r/.test(i.v)?' (release)':' ('+fmtV(i.v)+')')).join(', '):'none yet';
- $('dd').textContent=s.dataDir||'';$('tv').textContent='v'+s.launcher;$('lv').textContent='v'+s.launcher+' · engine '+s.runtime+' · '+s.platform;
+ $('dd').textContent=s.dataDir||'';$('tv').textContent='v'+s.launcher;$('lv').textContent='v'+s.launcher+' · engine '+s.runtime+' · '+s.platform+(s.gpuName?' · GPU: '+s.gpuName:'');
  if(s.settings.renderer==='webgpu'&&s.gpu&&/disabled|unavailable/.test(s.gpu.webgpu||''))note('WebGPU is not available on this GPU. Use WebGL 2.0.');
  else note(s.online?(s.status&&s.status!=='offline'?s.status:'Ready · launcher v'+s.launcher):'Offline: you can play downloaded versions');
  upd();autoUpd(s)}
@@ -82,7 +83,7 @@ function upd(){const g=$('go'),v=cur();if(busy)return;g.disabled=!v;if(v&&have(v
 function note(t){$('st').textContent=t}
 $('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);
 $('be').onchange=async e=>{const r=await L.set('backend',e.target.value);if(r.restart)$('rsr').style.display='flex'};
-$('fold').onclick=()=>L.open('folder');$('tls').onclick=async()=>{note('🛠 Opening tools…');const r=await L.open('tools');note(r&&r.err?'❌ '+r.err:'🛠 Tools folder opened')};$('doc').onclick=e=>{e.stopPropagation();$('docm').classList.toggle('on')};addEventListener('click',()=>$('docm').classList.remove('on'));if(!/win/.test(navigator.platform.toLowerCase()))$('tls').style.display='none';$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
+$('fold').onclick=()=>L.open('folder');$('cln').onclick=()=>{const ins=S.installed||[];$('cinfo').textContent=ins.length+' version(s) / versão(ões) · ~'+Math.round(ins.reduce((a,i)=>a+(i.size||0),0)/1048576)+' MB';$('cov').style.display='flex'};$('cno').onclick=()=>$('cov').style.display='none';$('cyes').onclick=async()=>{$('cov').style.display='none';const r=await L.clean();render(r.s);note('🧹 '+r.n+' version(s) deleted / versão(ões) apagada(s) · '+r.mb+' MB freed / liberados')};$('tls').onclick=async()=>{note('🛠 Opening tools…');const r=await L.open('tools');note(r&&r.err?'❌ '+r.err:'🛠 Tools folder opened')};$('doc').onclick=e=>{e.stopPropagation();$('docm').classList.toggle('on')};addEventListener('click',()=>$('docm').classList.remove('on'));if(!/win/.test(navigator.platform.toLowerCase()))$('tls').style.display='none';$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
 async function dl(rv){if(busy)return;busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
  const r=await L.download(rv);busy=false;$('pb').style.width='0';
  if(r.err){note('❌ '+r.err);upd();return}render(r.s);note('✅ Up to date! Press PLAY')}

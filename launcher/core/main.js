@@ -25,6 +25,7 @@ module.exports=function(C){
   if(INU&&process.platform==='win32')try{require('child_process').execFile('attrib',['+h',EXE],{windowsHide:true},()=>{})}catch(e){}const VD=path.join(UD,'versions');fs.mkdirSync(VD,{recursive:true});
   const SF=path.join(UD,'settings.json');let S=Object.assign({renderer:'webgl2',backend:'auto',keepOpen:false},C.settings);
   const save=()=>{try{fs.writeFileSync(SF,JSON.stringify(S))}catch(e){}};
+  let gpuName='';app.getGPUInfo('basic').then(i=>{const d=(i.gpuDevice||[]).find(x=>x.active)||(i.gpuDevice||[])[0];gpuName=d?((d.driverVendor||'')+' '+(d.deviceString||('vendor 0x'+(d.vendorId||0).toString(16)))).trim():''}).catch(()=>{});
   let win=null,game=null,latest=null,rels=[],online=C.status!=='offline';
   const installed=()=>fs.readdirSync(VD).filter(d=>fs.existsSync(path.join(VD,d,'game.html'))).map(d=>{let m={};try{m=JSON.parse(fs.readFileSync(path.join(VD,d,'meta.json'),'utf8'))}catch(e){}return{v:d,game:m.game||'',os:m.os||'',size:m.size||0}}).sort((a,b)=>b.v.localeCompare(a.v));
   async function refresh(){try{latest=JSON.parse((await get(PAGES+'versao.json',5000)).toString());online=true}catch(e){online=false}
@@ -34,7 +35,7 @@ module.exports=function(C){
         .sort((x,y)=>cmp(y.tag,x.tag))}catch(e){}
     return state()}
   function state(){const i=info();return{dataDir:ROOT,latest,releases:rels,installed:installed(),settings:S,online,launcher:C.v,runtime:process.versions.electron,platform:process.platform,status:C.status,
-    runtimeOld:!!(i&&i.runtime&&cmp(process.versions.electron,i.runtime)<0),runtimeUrl:i&&(process.platform==='win32'?i.win:i.linux),news:i&&i.news||null,gpu:app.getGPUFeatureStatus()}}
+    runtimeOld:!!(i&&i.runtime&&cmp(process.versions.electron,i.runtime)<0),runtimeUrl:i&&(process.platform==='win32'?i.win:i.linux),news:i&&i.news||null,gpu:app.getGPUFeatureStatus(),gpuName}}
   const info=()=>C.info;
   // smart update: content-defined chunks (same as release/tools/cdc.py). Chunks already in an older downloaded version are reused,
   // only changed bytes are downloaded (HTTP Range). Saves, videos, photos, mods and maps live in the game folder and are never touched.
@@ -57,7 +58,7 @@ module.exports=function(C){
     const dir=path.join(VD,String(L.v));if(fs.existsSync(path.join(dir,'game.html')))return state();
     let sm=null;if(!L.rel&&L.cdc)try{sm=await smart(L,dir)}catch(e){sm=null}
     if(sm){const b=sm.b;fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'game.html'),b);fs.writeFileSync(path.join(dir,'meta.json'),JSON.stringify({game:L.game,os:L.os||'',size:b.length,rel:false,smart:sm.saved}));
-      installed().filter(o=>!/^r/.test(o.v)).slice(5).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));return state()}
+      installed().filter(o=>!/^r/.test(o.v)).slice(1).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));return state()}
     const r=await net.fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
     const tot=L.size||+r.headers.get('content-length')||0; /* L.size = real size (Pages sends it gzipped, so content-length is smaller) */
     const rd=r.body.getReader();const parts=[];let got=0,last=0;
@@ -65,7 +66,7 @@ module.exports=function(C){
     const b=Buffer.concat(parts);if(L.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==L.sha256)throw new Error('Download corrupted, try again');
     fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'game.html'),b);fs.writeFileSync(path.join(dir,'meta.json'),JSON.stringify({game:L.game,os:L.os||'',size:b.length,rel:!!L.rel}));
     // keep the 5 newest auto-downloaded builds (versions picked from releases stay until removed)
-    installed().filter(o=>!/^r/.test(o.v)).slice(5).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));
+    installed().filter(o=>!/^r/.test(o.v)).slice(1).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));
     return state()}
   function play(v){const f=path.join(VD,String(v),'game.html');if(!fs.existsSync(f))throw new Error('Version not downloaded');
     if(game&&!game.isDestroyed()){game.focus();return}
@@ -112,7 +113,14 @@ module.exports=function(C){
   ipcMain.handle('set',(e,k,v)=>{const rs=k==='backend'&&S.backend!==v;S[k]=v;save();return{restart:rs}});
   ipcMain.handle('restart',()=>{app.relaunch();app.exit(0)});
   ipcMain.handle('open',(e,w)=>{if(w==='folder')shell.openPath(ROOT);else if(w==='readme')shell.openExternal('https://github.com/sobt-games/neon-route#readme');else if(w==='tools')return tools();else if(w==='versions')shell.openPath(VD);else if(w==='browser')shell.openExternal(PAGES);else if(w==='runtime'){const i=info();shell.openExternal(i&&(process.platform==='win32'?i.win:i.linux)||'https://github.com/sobt-games/neon-route/releases')}else if(w==='releases')shell.openExternal('https://github.com/sobt-games/neon-route/releases')});
+  // 🧹 Clean: delete every downloaded game version except the newest (saves, mods and maps are not touched)
+  ipcMain.handle('clean',()=>{const all=installed();const keep=(latest&&all.find(o=>o.v===String(latest.v)))||all.filter(o=>!/^r/.test(o.v))[0]||all[0];let n=0,b=0;
+    for(const o of all){if(keep&&o.v===keep.v)continue;b+=o.size||0;try{fs.rmSync(path.join(VD,o.v),{recursive:true,force:true});n++}catch(e){}}
+    try{fs.rmSync(path.join(UD,'modtest'),{recursive:true,force:true})}catch(e){}return{n,mb:Math.round(b/1048576),s:state()}});
   ipcMain.handle('remove',(e,v)=>{fs.rmSync(path.join(VD,String(v)),{recursive:true,force:true});return state()});
+  // laptops with 2 GPUs: always the strong one (NVIDIA/AMD dedicated). Windows per-app GPU preference + Chromium switch (relaunch once if this engine started without it)
+  if(process.platform==='win32'&&S.hpGpu!==false){if(S.gpuReg!==process.execPath)try{require('child_process').execFile('reg',['add','HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences','/v',process.execPath,'/t','REG_SZ','/d','GpuPreference=2;','/f'],{windowsHide:true},e=>{if(!e){S.gpuReg=process.execPath;save()}})}catch(e){}
+    if(!MT&&!process.argv.includes('--force_high_performance_gpu')&&!process.env.RN_HP){process.env.RN_HP='1';app.relaunch({args:process.argv.slice(1).concat(['--force_high_performance_gpu'])});app.exit(0);return}}
   if(MT)return modTest();
   if(VAN){const ins=installed().filter(o=>!/^r/.test(o.v));const g=ins[0]||installed()[0];if(g){S.keepOpen=false;play(g.v);refresh().then(async s=>{try{if(latest&&!installed().some(i=>i.v===String(latest.v)))await download()}catch(e){}});return}}
   win=new BrowserWindow({width:1100,height:660,minWidth:900,minHeight:560,backgroundColor:'#090414',autoHideMenuBar:true,title:'Neon Route Launcher',icon:path.join(C.dir,'icon.png'),

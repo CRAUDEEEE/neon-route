@@ -16863,7 +16863,7 @@ let musicOn=true,audioOn=true,loaded=false;
 const touchDev=matchMedia('(pointer:coarse)').matches;
 const FULL=true;// a versao 'Rota Neon Full' troca isso pra true no build
 if(FULL)document.querySelector('.logo').insertAdjacentHTML('beforeend','<small style="display:block;font-size:.32em;letter-spacing:.3em;color:#ffd23f;text-shadow:0 0 12px #ff8a3c">FULL</small>');
-let FS=null;let gfx={bloom:1,shadows:1,aa:touchDev?0:1,gi:1,ao:0,res:touchDev?1:2,sim:150,cm:5,fps:0,td:50,pd:100,pres:600,rd:660,fsh:0};
+let FS=null;let GFX0=null,gfx={bloom:1,shadows:1,aa:touchDev?0:1,gi:1,ao:0,res:touchDev?1:2,sim:150,cm:5,fps:0,td:50,pd:100,pres:600,rd:660,fsh:0};
 let FM=null;
 
 /* ---------- sprites ---------- */
@@ -17056,8 +17056,8 @@ const sfx={
 
 /* ---------- save / language ---------- */
 async function load(){
- try{if(YT){const s=await YT.game.loadData();if(s){const o=JSON.parse(s);best=o.best|0;if(o.gfx)gfx={...gfx,...o.gfx};if(o.race){money=o.race.money|0;RS={...RS,...o.race.rs};if(o.race.au)AU={...AU,...o.race.au,tr:trOK(o.race.au.tr|0)}}if(o.free)FS=o.free}}
- else{best=parseInt(localStorage.getItem('rotaNeon.best')||'0',10)||0;const gx=localStorage.getItem('rotaNeon.gfx');if(gx)gfx={...gfx,...JSON.parse(gx)};const rc=localStorage.getItem('rotaNeon.race');if(rc){const o=JSON.parse(rc);money=o.money|0;RS={...RS,...o.rs};if(o.au)AU={...AU,...o.au,tr:trOK(o.au.tr|0)}}const fs=localStorage.getItem('rotaNeon.free');if(fs)FS=JSON.parse(fs)}}catch(e){}
+ try{if(YT){const s=await YT.game.loadData();if(s){const o=JSON.parse(s);best=o.best|0;if(o.gfx)GFX0=GFX0||{...gfx};gfx={...gfx,...o.gfx};if(gfx.bat)gfx={...GFX0};if(o.race){money=o.race.money|0;RS={...RS,...o.race.rs};if(o.race.au)AU={...AU,...o.race.au,tr:trOK(o.race.au.tr|0)}}if(o.free)FS=o.free}}
+ else{best=parseInt(localStorage.getItem('rotaNeon.best')||'0',10)||0;const gx=localStorage.getItem('rotaNeon.gfx');if(gx){GFX0=GFX0||{...gfx};gfx={...gfx,...JSON.parse(gx)};if(gfx.bat)gfx={...GFX0}}const rc=localStorage.getItem('rotaNeon.race');if(rc){const o=JSON.parse(rc);money=o.money|0;RS={...RS,...o.rs};if(o.au)AU={...AU,...o.au,tr:trOK(o.au.tr|0)}}const fs=localStorage.getItem('rotaNeon.free');if(fs)FS=JSON.parse(fs)}}catch(e){}
  loaded=true;
 }
 function save(){if(!loaded)return;const race={money,rs:RS,au:AU};const s=JSON.stringify({v:1,best,gfx,race,free:FS||undefined});try{if(YT)YT.game.saveData(s).catch(()=>{});else{localStorage.setItem('rotaNeon.best',String(best));localStorage.setItem('rotaNeon.gfx',JSON.stringify(gfx));localStorage.setItem('rotaNeon.race',JSON.stringify(race));if(FS)localStorage.setItem('rotaNeon.free',JSON.stringify(FS))}}catch(e){}}
@@ -17329,7 +17329,7 @@ async function cpuFromFolder(root){try{const ex=await root.getDirectoryHandle('e
 // 🥔 modo batata: tudo abaixo do minimo (360p, raio minimo, quase sem transito/gente, sem efeito nenhum)
 const BATP={bat:1,bloom:0,shadows:0,fsh:0,aa:0,gi:0,ao:0,cones:0,rain:0,sky:0,sim:50,td:10,pd:10,rd:200,pres:720,wk:0,nd:0,ndm:0,cm:0,fps:30};function batata(){Object.assign(gfx,BATP);if(FM){try{FM.applyGfx(gfx);FM.setSim&&FM.setSim(gfx.sim);FM.setDens&&FM.setDens(gfx.td,gfx.pd);FM.setCull&&FM.setCull(gfx.cm)}catch(e){}}save();renderGfx()}
 function renderGfx(){
- $('gList').innerHTML=`<label class="wide" style="flex-wrap:wrap"><span>🥔 ${L===TX.en?'Potato mode':'Modo batata'}${gfx.bat?' <b style="color:#7dff5c">'+(L===TX.en?'ON':'LIGADO')+'</b>':''}<br><small style="opacity:.7">${L===TX.en?'Everything at minimum: 720p (scalable), almost no traffic/people, no effects. For very weak PCs. You can still change the resolution.':'Tudo no mínimo: 720p (escalonável), quase sem trânsito/gente, sem efeito. Pra PC bem fraco. Dá pra mudar a resolução.'}</small></span><button class="btn" id="g_bat" style="padding:6px 14px">${gfx.bat?'Reaplicar':'Ligar'}</button></label>`+GOPT.filter(k=>!(FULL&&k==='shadows')).map(k=>`<label><span>${L[k]}</span><input type="checkbox" id="g_${k}" ${gfx[k]?'checked':''}></label>`).join('')+
+ $('gList').innerHTML=`<label class="wide" style="flex-wrap:wrap"><span>🥔 ${L===TX.en?'Potato mode':'Modo batata'}${gfx.bat?' <b style="color:#7dff5c">'+(L===TX.en?'ON':'LIGADO')+'</b>':''}<br><small style="opacity:.7">${L===TX.en?'Everything at minimum: 720p (scalable), almost no traffic/people, no effects. For very weak PCs. You can still change the resolution. Only until you close the game.':'Tudo no mínimo: 720p (escalonável), quase sem trânsito/gente, sem efeito. Pra PC bem fraco. Dá pra mudar a resolução. Vale só até fechar o jogo.'}</small></span><button class="btn" id="g_bat" style="padding:6px 14px">${gfx.bat?'Reaplicar':'Ligar'}</button></label>`+GOPT.filter(k=>!(FULL&&k==='shadows')).map(k=>`<label><span>${L[k]}</span><input type="checkbox" id="g_${k}" ${gfx[k]?'checked':''}></label>`).join('')+
   `<label><span>${L.res}</span><select id="g_res">${L.resO.map((o,i)=>`<option value="${i}" ${gfx.res==i?'selected':''}>${o}</option>`).join('')}</select></label>`+
   `<label class="wide" style="flex-wrap:wrap"><span>${L.sim}: <b id="g_simv">${gfx.sim||150}</b> m<br><small style="opacity:.7">${L.simNote}</small></span><input type="range" min="50" max="500" step="10" id="g_sim" value="${gfx.sim||150}" style="width:100%"></label>`+
   `<label class="wide" style="flex-wrap:wrap"><span>${L.td}: <b id="g_tdv">${gfx.td??50}</b>%</span><input type="range" min="10" max="200" step="10" id="g_td" value="${gfx.td??50}" style="width:100%"></label>`+
@@ -18103,7 +18103,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'6.8',os:'2.2',ph:'7d9c5b7f5681',ch:'c73ad4f76c2b'};
+window.RN_BUILD={game:'6.9',os:'2.2',ph:'7d9c5b7f5681',ch:'d8ee97498098'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}

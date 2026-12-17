@@ -7,7 +7,7 @@ const cmp=(a,b)=>{a=String(a).split('.').map(Number);b=String(b).split('.').map(
 // renderer flags must be set before ready
 const S=rd(path.join(UD,'settings.json'))||{};
 const sw=(k,v)=>v===undefined?app.commandLine.appendSwitch(k):app.commandLine.appendSwitch(k,v);
-sw('ignore-gpu-blocklist');sw('enable-unsafe-webgpu');sw('enable-gpu-rasterization');sw('autoplay-policy','no-user-gesture-required');
+sw('ignore-gpu-blocklist');if(S.hpGpu!==false)sw('force_high_performance_gpu');sw('enable-unsafe-webgpu');sw('enable-gpu-rasterization');sw('autoplay-policy','no-user-gesture-required');
 const be=S.backend||'auto';
 if(be==='d3d11'&&process.platform==='win32')sw('use-angle','d3d11');
 else if(be==='gl')sw('use-angle','gl');
