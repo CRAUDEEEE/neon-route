@@ -42,6 +42,9 @@ module.exports=function(C){
   const GEAR=(()=>{let x=0x9E3779B9>>>0;const g=new Uint32Array(256);for(let i=0;i<256;i++){x=(x^(x<<13))>>>0;x=(x^(x>>>17))>>>0;x=(x^(x<<5))>>>0;g[i]=x}return g})();
   function cdc(b){const out=[];let s=0,h=0;const n=b.length;for(let i=0;i<n;){h=((h<<1)+GEAR[b[i]])>>>0;i++;const L=i-s;
     if((L>=16384&&(h&0x7FFF)===0)||L>=262144||i===n){out.push([s,L,crypto.createHash('sha256').update(b.subarray(s,i)).digest('hex').slice(0,16)]);s=i;h=0}}return out}
+  // download que nunca fica preso: aborta se ficar 25 s sem receber nada (dai cai no download inteiro / tenta de novo)
+  async function fetchIdle(url,opts,onData,ms){const ac=new AbortController();let t=setTimeout(()=>ac.abort(),ms||25000);const kick=()=>{clearTimeout(t);t=setTimeout(()=>ac.abort(),ms||25000)};
+    try{const r=await net.fetch(url,Object.assign({},opts,{signal:ac.signal}));kick();if(!r.ok&&r.status!==206){clearTimeout(t);return{r,b:null}}const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;kick();const v=Buffer.from(value);parts.push(v);if(onData)onData(v.length)}clearTimeout(t);return{r,b:Buffer.concat(parts)}}catch(e){clearTimeout(t);throw new Error('Download stalled, try again')}}
   async function smart(L,dir,slow){const man=JSON.parse((await get(PAGES+L.cdc,15000)).toString());if(!man||!man.c)throw 0;
     const have=new Map();for(const o of installed().slice(0,3)){try{const b=fs.readFileSync(path.join(VD,o.v,'game.html'));for(const[s0,l,h]of cdc(b))if(!have.has(h))have.set(h,b.subarray(s0,s0+l))}catch(e){}}
     if(!have.size&&!slow)throw 0;
@@ -50,8 +53,8 @@ module.exports=function(C){
     for(let i=0;i<need.length;){let j=i;while(j+1<need.length&&need[j+1][1]===need[j][1]+need[j][2])j++;
       const a=need[i][1],z=need[j][1]+need[j][2]-1;const bs=[];
       // background: small pieces, slowly while the game is open
-      for(let q=a;q<=z;q+=slow?524288:1e12){const q2=Math.min(z,q+(slow?524287:1e12));const r=await net.fetch(PAGES+L.file,{headers:{Range:'bytes='+q+'-'+q2,'Accept-Encoding':'identity'},cache:'no-store'});
-        if(r.status!==206)throw 0;const p=Buffer.from(await r.arrayBuffer());if(p.length!==q2-q+1)throw 0;bs.push(p);if(slow){bgProg=(got+(q2-a+1))/(tot||1);await new Promise(o=>setTimeout(o,game?1500:120))}}
+      for(let q=a;q<=z;q+=slow?524288:1e12){const q2=Math.min(z,q+(slow?524287:1e12));let lt=0,gq=0;const{r,b:p}=await fetchIdle(PAGES+L.file,{headers:{Range:'bytes='+q+'-'+q2,'Accept-Encoding':'identity'},cache:'no-store'},n=>{gq+=n;const now=Date.now();if(!slow&&win&&now-lt>120){lt=now;win.webContents.send('prog',{got:got+(q-a)+gq,tot})}});
+        if(r.status!==206||!p)throw 0;if(p.length!==q2-q+1)throw 0;bs.push(p);if(slow){bgProg=(got+(q2-a+1))/(tot||1);await new Promise(o=>setTimeout(o,game?1500:120))}}
       const b=Buffer.concat(bs);
       for(let k=i;k<=j;k++){const[pi,o,l]=need[k];parts[pi]=b.subarray(o-a,o-a+l)}got+=b.length;if(win)win.webContents.send('prog',{got,tot});i=j+1}
     const b=Buffer.concat(parts);if(crypto.createHash('sha256').update(b).digest('hex')!==(L.sha256||man.sha256))throw 0;return{b,saved:b.length-tot}}
@@ -80,11 +83,8 @@ module.exports=function(C){
     let sm=null;if(!L.rel&&L.cdc)try{sm=await smart(L,dir)}catch(e){sm=null}
     if(sm){const b=sm.b;fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'game.html'),b);fs.writeFileSync(path.join(dir,'meta.json'),JSON.stringify({game:L.game,os:L.os||'',size:b.length,rel:false,smart:sm.saved}));
       installed().filter(o=>!/^r/.test(o.v)).slice(1).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));return state()}
-    const r=await net.fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
-    const tot=L.size||+r.headers.get('content-length')||0; /* L.size = real size (Pages sends it gzipped, so content-length is smaller) */
-    const rd=r.body.getReader();const parts=[];let got=0,last=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(Buffer.from(value));got+=value.length;const now=Date.now();if(now-last>80&&win){last=now;win.webContents.send('prog',{got:Math.min(got,tot||got),tot:tot||got})}}
-    const b=Buffer.concat(parts);if(L.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==L.sha256)throw new Error('Download corrupted, try again');
+    let got=0,last=0,tot=L.size||0; /* L.size = real size (Pages sends it gzipped, so content-length is smaller) */
+    const{r,b}=await fetchIdle(url,{cache:'no-store'},n=>{got+=n;const now=Date.now();if(now-last>80&&win){last=now;win.webContents.send('prog',{got:Math.min(got,tot||got),tot:tot||got})}});if(!r.ok||!b)throw new Error('HTTP '+r.status);if(L.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==L.sha256)throw new Error('Download corrupted, try again');
     fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'game.html'),b);fs.writeFileSync(path.join(dir,'meta.json'),JSON.stringify({game:L.game,os:L.os||'',size:b.length,rel:!!L.rel}));
     // keep the 5 newest auto-downloaded builds (versions picked from releases stay until removed)
     installed().filter(o=>!/^r/.test(o.v)).slice(1).forEach(o=>fs.rmSync(path.join(VD,o.v),{recursive:true,force:true}));
