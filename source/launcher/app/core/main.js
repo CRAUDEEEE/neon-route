@@ -79,7 +79,8 @@ module.exports=function(C){
     game.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){game.setFullScreen(!game.isFullScreen());e.preventDefault()}});
     game.loadFile(f,{hash:S.renderer==='webgl1'?'gl1':''});
     game.on('closed',()=>{game=null;if(win&&!win.isDestroyed()){win.show();win.webContents.send('st',state())}else app.quit()});
-    if(!S.keepOpen&&win)win.hide()}
+    // launcher closes when the game opens (frees its memory/GPU); closing the game quits
+    if(!S.keepOpen&&win){const w=win;win=null;w.destroy()}}
   // runs the game hidden (offscreen, no video, tiny canvas, fresh test save), loads the mod, plays it very fast with random input, writes ok/error and quits
   async function modTest(){
     const out=o=>{o.mod=path.basename(MT);try{fs.writeFileSync(MTO,JSON.stringify(o))}catch(e){}try{process.stdout.write(JSON.stringify(o)+'\n')}catch(e){}app.exit(o.ok?0:1)};

@@ -1,4 +1,5 @@
-Neon Route 6.7
+Neon Route 6.8 · Launcher 1.7
 
-- 🔒 **Offline by default**: the game connects to nothing for multiplayer until you open **Online NOW**. Leaving it closes the connection.
-- The YouTube Playables SDK only loads when the game runs inside YouTube.
+- 🚀 The launcher **closes itself when the game opens** (frees its memory and GPU). Closing the game quits everything.
+- 🎯 FPS limit fixed: a 30 fps cap (potato mode) no longer drifts down to 20 fps.
+- Checked: playing solo nothing online runs in the background (lobby, mirroring and remote render only run with players in a room).

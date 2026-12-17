@@ -1864,7 +1864,7 @@ function loop(t){
  if(!running||paused)return;raf=requestAnimationFrame(loop);
  if(innerWidth!==rzW||innerHeight!==rzH){if(!rzT)rzT=t;else if(t-rzT>120)resize()}// janela mudou sem evento (tela cheia, modo PC no celular, menu aberto): reajusta sozinho
  const stM=tvFull&&station&&G.tv&&G.tv.st;
- if(FPSCAP&&!stM&&t-lastDraw<1000/FPSCAP-1.5)return;lastDraw=t;
+ if(FPSCAP&&!stM&&t-lastDraw<1000/FPSCAP-1.5)return;lastDraw=FPSCAP&&!stM?Math.max(lastDraw+1000/FPSCAP,t-1000/FPSCAP):t;// limite sem deriva (30 nao cai pra 20)
  const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
  let c0,c1,c2;try{c0=performance.now();if(stM)stTick(dt);else if(!menuOpen)update(dt);else if(story)story.bg(dt);c1=performance.now();
  if(showStats)renderer.info.reset();if(stM){tvDomTick();if(station.is3d())renderTvFull();H.music();c2=performance.now()}else{if(mayoOn){renderer.setRenderTarget(null);renderer.setClearColor(0xff6ad8,1);renderer.clear()}else if(G.blind||G.noR){if(!G.blindC){G.blindC=1;renderer.setRenderTarget(null);renderer.setClearColor(0x2b3646,1);renderer.clear()}}else{G.blindC=0;recPre();composer.render()}if(snapQ.length&&snapQ[0].t<=0)snapNow();if(phone&&phone.camRect){const cr=phone.camRect(),mp=$('fMap');if(mp){const hv=cr||(FULL&&phone.open)?'hidden':'';if(mp.style.visibility!==hv)mp.style.visibility=hv}if(cr&&cr.width>4&&!mayoOn)renderFP(cr)}if(phone&&phone.mini){const mg=phone.mini();if(mg&&mg.rect.width>4)renderMini(mg)}H.music();c2=performance.now()}}catch(e){console.error(e);running=false;cancelAnimationFrame(raf);if(window.__freeErr)window.__freeErr(e);return}if(showStats){ST.cu=(ST.cu||0)*.9+(c1-c0)*.1;ST.cr=(ST.cr||0)*.9+(c2-c1)*.1}
