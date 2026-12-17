@@ -1,5 +1,4 @@
-Neon Route 6.9 · Launcher 1.8
+Neon Route 7.0 · Launcher 1.9 · Tools 3.1
 
-- 🎮 **Laptops with 2 GPUs**: the launcher now always uses the strong one (NVIDIA/AMD dedicated) instead of the integrated GPU. The GPU in use is shown in ⚙ Settings. (Applies after the launcher restarts itself once.)
-- 🧹 **Clean** button (⚙ Settings → Downloaded versions): deletes every game version except the newest. Saves, mods and maps are not touched. The launcher now keeps only 1 auto-downloaded version.
-- 🥔 Potato mode lasts only until you close the game (not saved).
+- 🛠 The tools button now opens **Neon Route Tools** (a 32 KB app): pick **Map Editor** or **Mod Manager**. English / Português button inside.
+- 🌎 Tools fully in English and Portuguese (the map tool is now called **Map Editor** in English).

@@ -1,8 +1,8 @@
 {
- "v": "1.8.1",
+ "v": "1.9.0",
  "files": {
   "icon.png": "db205466156e64e0586fea54ff0fe47d46058231ff3032b4dc83e5680939daab",
-  "main.js": "6a89a97916f2abf93f4f9fee121bf2133ce22f85192eb3acb0f4b66274af71f0",
+  "main.js": "b4566f5ea0c5c21042ed15a3980084c5f25c0d25ec37d7d043872436ea133f83",
   "preload-game.js": "622afdac2bbe9bb9f9fcb4e6338b6348893e618d9e271b938e4966c5d68ef657",
   "preload-ui.js": "8cda507b1f7bccecc88230f983eb233c1e85bce50db56ff59df5dd7475365fb0",
   "ui.html": "244961f15fd72b4c9d11b2f3289497ca04e036ada627671dfb1e128aa7411444"

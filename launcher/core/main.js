@@ -101,12 +101,13 @@ module.exports=function(C){
   // 🛠 tools (Windows): Mod Manager + Map Converter in "tools" next to the game folders; downloaded from GitHub Pages if missing
   async function tools(){const t=path.join(ROOT,'tools');
     if(process.platform!=='win32')return{err:'The tools are Windows only'};
-    const has=()=>{try{return fs.readdirSync(t).some(n=>/\.exe$/i.test(n))}catch(e){return false}};
+    const PK=path.join(t,'Neon Route Tools.exe'),has=()=>fs.existsSync(PK);
     if(!has()){try{const j=JSON.parse((await get(PAGES+'ferramentas/ferramentas.json',8000)).toString());fs.mkdirSync(t,{recursive:true});
       for(const [n,f] of Object.entries(j.files)){const b=await get(PAGES+'ferramentas/'+f.path.split('/').map(encodeURIComponent).join('/'),60000);
         if(f.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==f.sha256)throw new Error('download corrupted');fs.writeFileSync(path.join(t,n),b)}}
       catch(e){return{err:'Could not download the tools: '+e.message}}}
-    shell.openPath(t);return{ok:1}}
+    // tiny picker: Map Editor or Mod Manager
+    shell.openPath(PK).then(e=>{if(e)shell.openPath(t)});return{ok:1}}
   ipcMain.handle('state',()=>state());ipcMain.handle('refresh',()=>refresh());
   // a new build can be mid-deploy on GitHub Pages (404 for a few seconds): refresh and try again, 3 times
   ipcMain.handle('download',async(e,rv)=>{for(let i=0;i<3;i++){try{return{ok:1,s:await download(rv)}}catch(err){if(i===2||!/HTTP (404|5)/.test(String(err&&err.message)))return{err:err.message};if(win)win.webContents.send('prog',{got:0,tot:1});await new Promise(r=>setTimeout(r,15000));await refresh()}}});
