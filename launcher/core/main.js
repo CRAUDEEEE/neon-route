@@ -1,20 +1,37 @@
 // Neon Route Launcher core (auto-updated from GitHub Pages)
 const {app,BrowserWindow,ipcMain,shell,net}=require('electron');const fs=require('fs'),path=require('path'),crypto=require('crypto');
 module.exports=function(C){
-  const {UD,PAGES,get,cmp}=C;const VD=path.join(UD,'versions');fs.mkdirSync(VD,{recursive:true});
+  const {UD,PAGES,get,cmp}=C;
+  // game folder (exdata, mods, maps...) lives next to the launcher, like the old version. Engine files sit in a hidden "useless" folder.
+  const EXE=path.dirname(process.execPath),INU=/^\.?useless$/i.test(path.basename(EXE));
+  let ROOT=process.env.NEON_ROUTE_DATA||(INU?path.dirname(EXE):EXE);
+  try{fs.mkdirSync(path.join(ROOT,'exdata'),{recursive:true});fs.accessSync(ROOT,fs.constants.W_OK)}catch(e){ROOT=path.join(UD,'Neon Route')}
+  const HID=INU?path.join(EXE,'data'):path.join(UD,'data');try{fs.mkdirSync(HID,{recursive:true})}catch(e){}
+  for(const d of['exdata','mods','maps','permanent mods','mod saves','GAMEPLAY'])try{fs.mkdirSync(path.join(ROOT,d),{recursive:true})}catch(e){}
+  // desktop shortcut, made once by itself (and again if the player deletes the launcher folder and unzips a new one)
+  function shortcut(){try{const desk=app.getPath('desktop');
+    if(process.platform==='win32'){const tgt=INU?path.join(ROOT,'Neon Route Launcher.exe'):process.execPath;const lnk=path.join(desk,'Neon Route.lnk');
+      if(S.sc!==tgt||!fs.existsSync(lnk)){shell.writeShortcutLink(lnk,{target:tgt,cwd:path.dirname(tgt),icon:INU?path.join(EXE,'Neon Route.exe'):process.execPath,iconIndex:0,description:'Neon Route'});S.sc=tgt;save()}}
+    else if(process.platform==='linux'){const st=INU?path.join(ROOT,'start.sh'):process.execPath;const ico=path.join(C.dir,'icon.png');
+      const t='[Desktop Entry]\nType=Application\nName=Neon Route\nComment=Neon Route Launcher\nExec="'+st+'"\nIcon='+ico+'\nCategories=Game;\nTerminal=false\n';
+      for(const f of[path.join(desk,'neon-route.desktop'),path.join(app.getPath('home'),'.local/share/applications/neon-route.desktop')]){try{if(S.sc!==st||!fs.existsSync(f)){fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,t);fs.chmodSync(f,0o755)}}catch(e){}}
+      S.sc=st;save()}}catch(e){}}
+  setTimeout(shortcut,1500);
+  if(INU&&process.platform==='win32')try{require('child_process').execFile('attrib',['+h',EXE],{windowsHide:true},()=>{})}catch(e){}const VD=path.join(UD,'versions');fs.mkdirSync(VD,{recursive:true});
   const SF=path.join(UD,'settings.json');let S=Object.assign({renderer:'webgl2',backend:'auto',keepOpen:false},C.settings);
   const save=()=>{try{fs.writeFileSync(SF,JSON.stringify(S))}catch(e){}};
   let win=null,game=null,latest=null,online=C.status!=='offline';
   const installed=()=>fs.readdirSync(VD).filter(d=>fs.existsSync(path.join(VD,d,'game.html'))).map(d=>{let m={};try{m=JSON.parse(fs.readFileSync(path.join(VD,d,'meta.json'),'utf8'))}catch(e){}return{v:d,game:m.game||'',os:m.os||'',size:m.size||0}}).sort((a,b)=>b.v.localeCompare(a.v));
   async function refresh(){try{latest=JSON.parse((await get(PAGES+'versao.json',5000)).toString());online=true}catch(e){online=false}return state()}
-  function state(){const i=info();return{latest,installed:installed(),settings:S,online,launcher:C.v,runtime:process.versions.electron,platform:process.platform,status:C.status,
+  function state(){const i=info();return{dataDir:ROOT,latest,installed:installed(),settings:S,online,launcher:C.v,runtime:process.versions.electron,platform:process.platform,status:C.status,
     runtimeOld:!!(i&&i.runtime&&cmp(process.versions.electron,i.runtime)<0),runtimeUrl:i&&(process.platform==='win32'?i.win:i.linux),news:i&&i.news||null,gpu:app.getGPUFeatureStatus()}}
   const info=()=>C.info;
   async function download(){if(!latest)await refresh();if(!latest)throw new Error('No internet');
     const L=latest,dir=path.join(VD,String(L.v));if(fs.existsSync(path.join(dir,'game.html')))return state();
     const r=await net.fetch(PAGES+L.file+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
-    const tot=+r.headers.get('content-length')||L.size||0;const rd=r.body.getReader();const parts=[];let got=0,last=0;
-    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(Buffer.from(value));got+=value.length;const now=Date.now();if(now-last>80&&win){last=now;win.webContents.send('prog',{got,tot})}}
+    const tot=L.size||+r.headers.get('content-length')||0; /* L.size = real size (Pages sends it gzipped, so content-length is smaller) */
+    const rd=r.body.getReader();const parts=[];let got=0,last=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(Buffer.from(value));got+=value.length;const now=Date.now();if(now-last>80&&win){last=now;win.webContents.send('prog',{got:Math.min(got,tot||got),tot:tot||got})}}
     const b=Buffer.concat(parts);if(L.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==L.sha256)throw new Error('Download corrupted, try again');
     fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'game.html'),b);fs.writeFileSync(path.join(dir,'meta.json'),JSON.stringify({game:L.game,os:L.os,size:b.length}));
     // keep the 5 newest versions
@@ -23,8 +40,8 @@ module.exports=function(C){
   function play(v){const f=path.join(VD,String(v),'game.html');if(!fs.existsSync(f))throw new Error('Version not downloaded');
     if(game&&!game.isDestroyed()){game.focus();return}
     game=new BrowserWindow({width:1280,height:720,show:false,backgroundColor:'#000',autoHideMenuBar:true,title:'Neon Route',icon:path.join(C.dir,'icon.png'),
-      webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer],sandbox:false,contextIsolation:true,backgroundThrottling:false}});
-    game.setMenu(null);game.maximize();game.once('ready-to-show',()=>game.show());
+      webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer,'--rn-d='+ROOT,'--rn-h='+HID],sandbox:false,contextIsolation:false,backgroundThrottling:false}});
+    game.setMenu(null);game.webContents.session.setPermissionCheckHandler(()=>true);game.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(true));game.maximize();game.once('ready-to-show',()=>game.show());
     game.webContents.setWindowOpenHandler(({url})=>{if(/^https?:/.test(url))shell.openExternal(url);return{action:'deny'}});
     game.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){game.setFullScreen(!game.isFullScreen());e.preventDefault()}});
     game.loadFile(f,{hash:S.renderer==='webgl1'?'gl1':''});
@@ -35,7 +52,7 @@ module.exports=function(C){
   ipcMain.handle('play',(e,v)=>{try{play(v);return{ok:1}}catch(e){return{err:e.message}}});
   ipcMain.handle('set',(e,k,v)=>{const rs=k==='backend'&&S.backend!==v;S[k]=v;save();return{restart:rs}});
   ipcMain.handle('restart',()=>{app.relaunch();app.exit(0)});
-  ipcMain.handle('open',(e,w)=>{if(w==='folder')shell.openPath(VD);else if(w==='browser')shell.openExternal(PAGES);else if(w==='runtime'){const i=info();shell.openExternal(i&&(process.platform==='win32'?i.win:i.linux)||'https://github.com/CRAUDEEEE/neon-route/releases/latest')}else if(w==='releases')shell.openExternal('https://github.com/CRAUDEEEE/neon-route/releases/latest')});
+  ipcMain.handle('open',(e,w)=>{if(w==='folder')shell.openPath(ROOT);else if(w==='versions')shell.openPath(VD);else if(w==='browser')shell.openExternal(PAGES);else if(w==='runtime'){const i=info();shell.openExternal(i&&(process.platform==='win32'?i.win:i.linux)||'https://github.com/CRAUDEEEE/neon-route/releases/latest')}else if(w==='releases')shell.openExternal('https://github.com/CRAUDEEEE/neon-route/releases/latest')});
   ipcMain.handle('remove',(e,v)=>{fs.rmSync(path.join(VD,String(v)),{recursive:true,force:true});return state()});
   win=new BrowserWindow({width:1100,height:660,minWidth:900,minHeight:560,backgroundColor:'#090414',autoHideMenuBar:true,title:'Neon Route Launcher',icon:path.join(C.dir,'icon.png'),
     webPreferences:{preload:path.join(C.dir,'preload-ui.js'),contextIsolation:true,sandbox:false}});

@@ -25,17 +25,9 @@ jobs:
           for p in win32-x64 linux-x64; do curl -fsSL -o el/$p.zip https://github.com/electron/electron/releases/download/v$ELECTRON/electron-v$ELECTRON-$p.zip; done
           curl -fsSL -o el/SHASUMS256.txt https://github.com/electron/electron/releases/download/v$ELECTRON/SHASUMS256.txt
           (cd el && grep -E "electron-v$ELECTRON-(win32|linux)-x64.zip" SHASUMS256.txt | sed "s/electron-v$ELECTRON-//" | sha256sum -c -)
-          L="Neon Route Launcher"
-          mkdir -p w l
-          unzip -q el/win32-x64.zip -d "w/$L"; unzip -q el/linux-x64.zip -d "l/$L"
-          mv "w/$L/electron.exe" "w/$L/$L.exe"; mv "l/$L/electron" "l/$L/neon-route-launcher"
-          for d in "w/$L" "l/$L"; do rm -f "$d/resources/default_app.asar"; cp -r source/launcher/app "$d/resources/app"; (cd "$d/locales" && ls | grep -v -e '^en-US' -e '^pt-BR' | xargs rm -f); done
-          (cd source/launcher && ~/go/bin/go-winres patch --in winres.json --no-backup "$GITHUB_WORKSPACE/w/$L/$L.exe")
-          printf '#!/bin/sh\n# Neon Route Launcher (Linux). Double-click or run: ./start.sh\nD="$(cd "$(dirname "$0")" && pwd)"\nexec "$D/neon-route-launcher" --no-sandbox "$@"\n' > "l/$L/start.sh"
-          cp source/launcher/install-shortcut.sh "l/$L/"
-          chmod +x "l/$L/start.sh" "l/$L/install-shortcut.sh" "l/$L/neon-route-launcher"
-          (cd w && zip -q -9 -r -y ../out/Neon-Route-Launcher-Windows.zip "$L")
-          (cd l && tar -czf ../out/Neon-Route-Launcher-Linux.tar.gz "$L")
+          # Windows starter stub (GUI app, no console) that launches the engine from the hidden "useless" folder
+          (cd source/launcher/stub && ~/go/bin/go-winres make --in winres.json --arch amd64 && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o "Neon Route Launcher.exe" .)
+          GOWINRES=~/go/bin/go-winres sh source/launcher/package.sh el/win32-x64.zip el/linux-x64.zip out
           cp downloads/Rota-Neon-Android.apk out/Neon-Route-Android.apk
           ls -la out
       - name: Publish release
@@ -44,3 +36,7 @@ jobs:
           V="v$(cat release/version.txt)"
           if gh release view "$V" >/dev/null 2>&1; then gh release upload "$V" out/* --clobber
           else gh release create "$V" out/* --title "Neon Route ${V#v}" --notes-file release/notes.md --latest; fi
+          # Keep only the newest release: delete older releases (and their tags)
+          for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
+            [ "$t" = "$V" ] || gh release delete "$t" --yes --cleanup-tag
+          done

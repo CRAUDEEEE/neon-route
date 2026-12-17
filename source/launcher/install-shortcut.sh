@@ -7,7 +7,7 @@ Type=Application
 Name=Neon Route
 Comment=Neon Route Launcher
 Exec="$D/start.sh"
-Icon=$D/resources/app/core/icon.png
+Icon=$D/.useless/resources/app/core/icon.png
 Categories=Game;
 Terminal=false
 E
