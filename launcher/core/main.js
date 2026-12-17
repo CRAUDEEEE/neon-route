@@ -122,12 +122,14 @@ module.exports=function(C){
   // 🛠 tools (Windows): Mod Manager + Map Converter in "tools" next to the game folders; downloaded from GitHub Pages if missing
   async function tools(){const t=path.join(ROOT,'tools');
     if(process.platform!=='win32')return{err:'The tools are Windows only'};
-    const PK=path.join(t,'Neon Route Tools.exe'),has=()=>fs.existsSync(PK);
-    if(!has()){try{const j=JSON.parse((await get(PAGES+'ferramentas/ferramentas.json',8000)).toString());fs.mkdirSync(t,{recursive:true});
-      for(const [n,f] of Object.entries(j.files)){const b=await get(PAGES+'ferramentas/'+f.path.split('/').map(encodeURIComponent).join('/'),60000);
-        if(f.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==f.sha256)throw new Error('download corrupted');fs.writeFileSync(path.join(t,n),b)}}
-      catch(e){return{err:'Could not download the tools: '+e.message}}}
-    // tiny picker: Map Editor or Mod Manager
+    const PK=path.join(t,'Neon Route Tools.exe');
+    // only what is missing: the 32 KB picker first (opens right away), the 7 MB tools after, in the background
+    if(!fs.existsSync(PK)||!fs.readdirSync(t).some(n=>/Gerenciador|Conversor/.test(n))){let j;try{j=JSON.parse((await get(PAGES+'ferramentas/ferramentas.json',8000)).toString())}catch(e){return{err:'Could not download the tools: '+e.message}}
+      fs.mkdirSync(t,{recursive:true});const fetch1=async(n,f)=>{const b=await get(PAGES+'ferramentas/'+f.path.split('/').map(encodeURIComponent).join('/'),120000);
+        if(f.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==f.sha256)throw new Error('download corrupted');fs.writeFileSync(path.join(t,n),b)};
+      const miss=Object.entries(j.files).filter(([n])=>!fs.existsSync(path.join(t,n)));const pk=miss.find(([n])=>n===path.basename(PK));
+      if(pk)try{await fetch1(...pk)}catch(e){return{err:'Could not download the tools: '+e.message}}
+      (async()=>{for(const m of miss)if(m!==pk)try{await fetch1(...m)}catch(e){}})()}
     shell.openPath(PK).then(e=>{if(e)shell.openPath(t)});return{ok:1}}
   ipcMain.handle('state',()=>state());ipcMain.handle('refresh',()=>refresh());
   // a new build can be mid-deploy on GitHub Pages (404 for a few seconds): refresh and try again, 3 times
