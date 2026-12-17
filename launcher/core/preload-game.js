@@ -8,12 +8,14 @@ const R=arg('--rn-r=')||'webgl2',ROOT=arg('--rn-d='),HID=arg('--rn-h='),LVER=arg
 if(arg('--rn-vanilla=')==='1')try{sessionStorage.setItem('rnModsOff','1')}catch(e){}
 try{localStorage.setItem('rotaNeon.gl1',R==='webgl1'?'1':'0');localStorage.setItem('rotaNeon.gpu',R==='webgpu'?'1':'0');localStorage.setItem('rotaNeon.launcher','1')}catch(e){}
 if(ROOT){
+  const FC=new Map();
   const nf=()=>new DOMException('Not found','NotFoundError'),tm=()=>new DOMException('Type mismatch','TypeMismatchError');
   // folders the player never needs to see go to the hidden engine folder
   const MAP={launcher:1,engine:1,_tmp:1};
   const buf=async d=>{if(typeof d==='string')return Buffer.from(d);if(d instanceof Blob)return Buffer.from(await d.arrayBuffer());if(d instanceof ArrayBuffer)return Buffer.from(d);if(ArrayBuffer.isView(d))return Buffer.from(d.buffer,d.byteOffset,d.byteLength);if(d&&d.type==='write')return buf(d.data);return Buffer.from(String(d))};
   class FH{constructor(p){this.p=p;this.name=path.basename(p);this.kind='file'}
-    async getFile(){let b,st;try{b=fs.readFileSync(this.p);st=fs.statSync(this.p)}catch(e){throw nf()}return new File([b],this.name,{lastModified:st.mtimeMs})}
+    // o jogo olha as pastas a cada 2 s: arquivo pequeno que não mudou (mesmo tamanho + data) vem do cache, sem ler o disco de novo (menos travadinha)
+    async getFile(){let st;try{st=fs.statSync(this.p)}catch(e){throw nf()}const c=FC.get(this.p);if(c&&c.m===st.mtimeMs&&c.s===st.size)return c.f;let b;try{b=fs.readFileSync(this.p)}catch(e){throw nf()}const f=new File([b],this.name,{lastModified:st.mtimeMs});if(st.size<2097152){if(FC.size>400)FC.clear();FC.set(this.p,{m:st.mtimeMs,s:st.size,f})}else FC.delete(this.p);return f}
     async createWritable(){const p=this.p,parts=[];return{write:async d=>{parts.push(await buf(d))},close:async()=>{const t=p+'.tmp';fs.writeFileSync(t,Buffer.concat(parts));fs.renameSync(t,p)},abort:async()=>{}}}
     async queryPermission(){return'granted'}async requestPermission(){return'granted'}async isSameEntry(o){return!!o&&o.p===this.p}}
   class DH{constructor(p,top){this.p=p;this.top=!!top;this.name=path.basename(p);this.kind='directory'}
@@ -34,7 +36,7 @@ if(ROOT){
    if(AION||fs.existsSync(path.join(AD,'runtime','rnai.js')))window.RNDesk.ai={dir:AD,test:()=>AIT,on:()=>AION,online:p=>IR.invoke('aiOnline',p),login:id=>IR.invoke('aiLogin',id),has:p=>fs.existsSync(P(p)),
     read:p=>{try{const b=fs.readFileSync(P(p));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}catch(e){return null}},
     text:p=>{try{return fs.readFileSync(P(p),'utf8')}catch(e){return ''}},write:(p,t)=>{fs.mkdirSync(path.dirname(P(p)),{recursive:true});fs.writeFileSync(P(p),t)},
-    url:p=>{if(U.has(p))return U.get(p);const u=URL.createObjectURL(new Blob([fs.readFileSync(P(p))],{type:/\.wasm$/.test(p)?'application/wasm':'text/javascript'}));U.set(p,u);return u}}}
+    drop:()=>{for(const u of U.values())try{URL.revokeObjectURL(u)}catch(e){}U.clear()},url:p=>{if(U.has(p))return U.get(p);const u=URL.createObjectURL(new Blob([fs.readFileSync(P(p))],{type:/\.wasm$/.test(p)?'application/wasm':'text/javascript'}));U.set(p,u);return u}}}
   window.showDirectoryPicker=async()=>new DH(ROOT,true);
 }
 // "debug" mod test: no video (offscreen 160x90), no traffic/NPCs unless the mod uses them, game time runs as fast as the CPU can, input 10000x faster than a human
