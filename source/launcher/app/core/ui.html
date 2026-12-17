@@ -42,7 +42,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <div class="fld">VERSION<select id="ver"></select></div>
  <div class="fld">RENDERER<select id="ren"><option value="webgl2">WebGL 2.0 (recommended)</option><option value="webgl1">WebGL 1.0 (old GPUs)</option><option value="webgpu">WebGPU (experimental)</option></select></div>
  <button id="go" disabled>…</button>
- <button class="ib" id="fold" title="Game folder: saves, mods, maps">📁</button><button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
+ <button class="ib" id="fold" title="Game folder: saves, mods, maps">📁</button><button class="ib" id="tls" title="Tools: Mod Manager + Map Converter (Windows)">🛠</button><button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
  <button class="ib" id="cfg" title="Settings">⚙</button>
 </div>
 <div id="ov"><div class="card"><h2>SETTINGS</h2>
@@ -80,7 +80,7 @@ function upd(){const g=$('go'),v=cur();if(busy)return;g.disabled=!v;if(v&&have(v
 function note(t){$('st').textContent=t}
 $('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);
 $('be').onchange=async e=>{const r=await L.set('backend',e.target.value);if(r.restart)$('rsr').style.display='flex'};
-$('fold').onclick=()=>L.open('folder');$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
+$('fold').onclick=()=>L.open('folder');$('tls').onclick=()=>L.open('tools');if(!/win/.test(navigator.platform.toLowerCase()))$('tls').style.display='none';$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
 async function dl(rv){if(busy)return;busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
  const r=await L.download(rv);busy=false;$('pb').style.width='0';
  if(r.err){note('❌ '+r.err);upd();return}render(r.s);note('✅ Up to date! Press PLAY')}

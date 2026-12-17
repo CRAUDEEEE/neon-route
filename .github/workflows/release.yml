@@ -4,7 +4,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: [release/version.txt, release/backfill.txt, source/launcher/**, downloads/Rota-Neon-Android.apk]
+    paths: [release/version.txt, ferramentas/ferramentas.json, release/backfill.txt, source/launcher/**, downloads/Rota-Neon-Android.apk]
   workflow_dispatch:
 permissions:
   contents: write
@@ -28,7 +28,7 @@ jobs:
           (cd el && grep -E "electron-v$ELECTRON-(win32|linux)-x64.zip" SHASUMS256.txt | sed "s/electron-v$ELECTRON-//" | sha256sum -c -)
           # Windows starter stub (GUI app, no console) that launches the engine from the hidden "useless" folder
           (cd source/launcher/stub && ~/go/bin/go-winres make --in winres.json --arch amd64 && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o "Neon Route Launcher.exe" .)
-          GOWINRES=~/go/bin/go-winres sh source/launcher/package.sh el/win32-x64.zip el/linux-x64.zip out
+          TOOLS="$GITHUB_WORKSPACE/ferramentas" GOWINRES=~/go/bin/go-winres sh source/launcher/package.sh el/win32-x64.zip el/linux-x64.zip out
           cp downloads/Rota-Neon-Android.apk out/Neon-Route-Android.apk
           # the game itself: the launcher lists every release as a game version the player can pick
           cp "$(python3 -c 'import json;print(json.load(open("versao.json"))["file"])')" out/Neon-Route-Game.html
