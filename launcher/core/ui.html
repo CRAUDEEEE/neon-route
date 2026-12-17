@@ -13,7 +13,7 @@
 header{position:fixed;left:44px;top:30px}
 h1{margin:0;font-size:84px;font-style:italic;font-weight:900;letter-spacing:4px;color:#fff;line-height:1;text-shadow:0 0 10px #ff3cc8,0 0 30px #ff3cc8,0 0 60px #b026ff,4px 4px 0 #2de2ff}
 .tag{display:inline-block;margin-top:10px;padding:3px 12px;border:2px solid #2de2ff;color:#2de2ff;font-weight:800;letter-spacing:6px;font-size:14px;box-shadow:0 0 12px #2de2ff80,inset 0 0 8px #2de2ff60}
-#news{position:fixed;right:34px;top:34px;width:330px;max-height:calc(100% - 190px);overflow:auto;background:rgba(14,6,34,.78);border:1px solid #ff3cc880;border-radius:12px;padding:16px 18px;backdrop-filter:blur(6px);box-shadow:0 0 24px #ff3cc830}
+#news{position:fixed;right:34px;top:78px;width:330px;max-height:calc(100% - 190px);overflow:auto;background:rgba(14,6,34,.78);border:1px solid #ff3cc880;border-radius:12px;padding:16px 18px;backdrop-filter:blur(6px);box-shadow:0 0 24px #ff3cc830}
 #news h3{margin:0 0 8px;color:#ff7ad9;letter-spacing:3px;font-size:14px}#news ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55;color:#ddd}
 #news .ver{font-size:12px;color:#9ad;margin-bottom:10px}
 #bar{position:fixed;left:0;right:0;bottom:0;height:112px;background:rgba(8,3,20,.92);border-top:2px solid #ff3cc8;box-shadow:0 -6px 30px #ff3cc840;display:flex;align-items:center;gap:16px;padding:0 30px}
@@ -24,7 +24,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  background:linear-gradient(180deg,#ff4fd0,#c21a90);box-shadow:0 0 22px #ff3cc8,inset 0 -5px 0 #7a0c5c;transition:.15s}
 #go.play{background:linear-gradient(180deg,#3cff9a,#10a860);box-shadow:0 0 22px #3cff9a,inset 0 -5px 0 #0b6b3c;color:#04160c}
 #go:hover{filter:brightness(1.12);transform:translateY(-1px)}#go:disabled{filter:grayscale(.8) brightness(.6);cursor:default;transform:none}
-.ib{width:50px;height:50px;border-radius:10px;border:1px solid #ff3cc880;background:#160a30;color:#fff;font-size:22px;cursor:pointer}.ib:hover{box-shadow:0 0 12px #ff3cc8}
+.ib{flex-shrink:0;width:50px;height:50px;border-radius:10px;border:1px solid #ff3cc880;background:#160a30;color:#fff;font-size:22px;cursor:pointer}.ib:hover{box-shadow:0 0 12px #ff3cc8}
 #prog{position:fixed;left:0;right:0;bottom:112px;height:5px;background:transparent}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2de2ff,#ff3cc8);box-shadow:0 0 10px #ff3cc8;transition:width .1s}
 #st{position:fixed;left:30px;bottom:122px;font-size:13px;color:#cfe;text-shadow:0 1px 3px #000}
 #ov,#aiov{position:fixed;inset:0;background:rgba(5,2,12,.7);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#ov.on,#aiov.on{display:flex}#ov .card,#aiov .card{max-height:90vh;overflow:auto}
@@ -33,6 +33,8 @@ select:focus{box-shadow:0 0 10px #2de2ff}
 .row small{display:block;color:#99a;font-size:12px;margin-top:2px}.btn{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px}.btn:hover{box-shadow:0 0 10px #ff3cc8}
 .pink{background:#c21a90}#upd{display:none;position:fixed;left:44px;top:200px;background:#2de2ff;color:#04121a;font-weight:800;padding:10px 14px;border-radius:10px;cursor:pointer;box-shadow:0 0 18px #2de2ff}
 #docm{display:none;position:fixed;right:30px;bottom:120px;background:#12072a;border:1px solid #2de2ff90;border-radius:12px;padding:8px;flex-direction:column;gap:6px;box-shadow:0 0 20px #2de2ff40}#docm.on{display:flex}#docm button{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:14px;text-align:left}#docm button:hover{box-shadow:0 0 10px #ff3cc8}
+#cfg{position:fixed;top:16px;right:18px;z-index:6;box-shadow:0 0 14px #ff3cc860}
+@media(max-width:1060px){#bar{gap:9px;padding:0 16px}.ib{width:42px;height:42px;font-size:19px}}
 </style></head><body>
 <div id="sky"></div><div id="sun"></div><div id="grid"></div><div id="fade"></div>
 <header><h1>NEON ROUTE</h1><div class="tag">LAUNCHER <span id="tv"></span></div></header>
