@@ -24,6 +24,9 @@
 - **Old versions** you downloaded stay in the version list
 - **Updates itself**: the game, and the launcher itself, update automatically from this GitHub
 - The APK also tells you when a new version is out
+- **Clean folder**: next to the launcher you only get `Neon Route Launcher.exe` and your game folders (`exdata` = saves, `mods`, `maps`…). The engine sits in a hidden `useless` folder. A desktop shortcut is made for you on first run.
+
+> ⚠️ **Windows SmartScreen / "Windows protected your PC"?** That's because the app isn't signed with a paid certificate (this is a free open-source game). It is safe — all the code is right here in this repo. Just click **More info → Run anyway**. Tip: if Windows blocks it, right-click the downloaded `.zip` → **Properties** → tick **Unblock** → OK, then unzip.
 
 Old offline packages (HTML file that updates itself): [Windows](https://sobt-games.github.io/neon-route/downloads/Rota-Neon-Windows.zip) · [Linux](https://sobt-games.github.io/neon-route/downloads/Rota-Neon-Linux.tar.gz)
 
