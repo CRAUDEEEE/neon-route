@@ -50,10 +50,16 @@ $('#sv').onclick=async()=>{const n=$('#nn').value.trim(),t=$('#tt').value.trim()
  try{await window.newTxt(n,t)}catch(e){return say('❌ Não deu pra salvar o mod: '+String(e).replace(/^Error: /,'')+' · código E-WRITE','#ff5c7a')}
  if(!await enLoad())return say('⚠️ Mod salvo, mas não consegui baixar o algoritmo (sem internet?). O jogo transforma em .js quando abrir.','#ffd23f');
  let r;try{try{window.__rnKB=JSON.parse(await window.knowledge()||'{}')}catch(e){}r=enMod(t,n)}catch(e){return say('❌ O algoritmo travou: '+String(e&&e.message||e)+' · código E-ALG-CRASH','#ff5c7a')}
+ // 🤖 IA local: só quando o algoritmo 1 E o 2 falham, e só se o PC já tiver Ollama/LM Studio rodando (nada vai pra internet)
+ let aiN='';if(r.bad&&r.badL&&window.aiMod){say('🤖 Algoritmos 1 e 2 não entenderam '+r.bad+' linha(s). Procurando IA local no PC (Ollama / LM Studio)…','#8ff9ff');
+  try{const a=await window.aiMod(r.badL.join('\n'));if(a&&a.code){let okc=true;try{new Function('rn',a.code)}catch(e){okc=false}
+    if(okc){r.js=r.js.replace(/rn\.msg\("⚠️[^\n]*\n/,'')+'// IA LOCAL ('+a.engine+' · '+a.model+') escreveu isto para as linhas que os algoritmos não entenderam. Pode ter bug.\ntry{\n'+a.code+'\n}catch(e){rn.msg("🤖 IA: "+e.message)}\n';r.ok+=r.bad;aiN=' · 🤖 IA local ('+a.model+') fez '+r.bad;r.bad=0}else aiN=' · 🤖 a IA respondeu código quebrado'}
+   else if(a&&a.err)aiN=' · 🤖 IA local deu erro: '+a.err}catch(e){aiN=' · 🤖 IA: '+String(e&&e.message||e)}}
+ const a2N=r.a2?' · 🧠 algoritmo 2 ajudou em '+r.a2:'';
  try{await window.writeJs(n,r.js,t)}catch(e){return say('❌ Não deu pra criar o .js: '+String(e).replace(/^Error: /,'')+' · código E-JS','#ff5c7a')}
  $('#nn').value='';$('#tt').value='';refresh(true);bootUI();
- if(!r.ok)return say('❌ Erro de algoritmo: não entendi nenhuma ordem de "'+n+'". Usa as frases de exemplo ali em cima.','#ff5c7a');
- say(r.bad?'⚠️ Mod "'+n+'" criado: '+r.ok+' ordem(ns) funcionando, '+r.bad+' não entendi.':'✅ Mod "'+n+'" criado e funcionando: '+r.ok+' ordem(ns).',r.bad?'#ffd23f':'#7dff5c')}finally{B.disabled=false}};
+ if(!r.ok)return say('❌ Erro de algoritmo: nem o algoritmo 1, nem o 2'+(window.aiMod?', nem a IA local':'')+' entenderam "'+n+'". Usa as frases de exemplo ali em cima.'+aiN,'#ff5c7a');
+ say((r.bad?'⚠️ Mod "'+n+'" criado: '+r.ok+' ordem(ns) funcionando, '+r.bad+' não entendi.':'✅ Mod "'+n+'" criado e funcionando: '+r.ok+' ordem(ns).')+a2N+aiN,r.bad?'#ffd23f':'#7dff5c')}finally{B.disabled=false}};
 // 🧠 algoritmo (mesmo do jogo, baixado do GitHub): converte os .txt mesmo com o jogo fechado
 let enOK=null;function enLoad(){if(enOK)return enOK;return enOK=new Promise(ok=>{const tryU=(us)=>{if(!us.length){enOK=null;return ok(false)}const sc=document.createElement('script');sc.src=us[0]+'?t='+Date.now();sc.onload=()=>ok(typeof enMod==='function');sc.onerror=()=>{sc.remove();tryU(us.slice(1))};document.head.appendChild(sc)};tryU(['https://sobt-games.github.io/neon-route/enmod.js','https://craudeeee.github.io/neon-route/enmod.js','https://raw.githubusercontent.com/sobt-games/neon-route/main/enmod.js','https://raw.githubusercontent.com/CRAUDEEEE/neon-route/main/enmod.js'])})}
 async function convTick(){try{const p=await window.pending();if(!p||!p.length)return;if(!await enLoad())return;try{const kb=JSON.parse(await window.knowledge()||'{}');window.__rnKB=kb}catch(e){}

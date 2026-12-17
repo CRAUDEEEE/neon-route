@@ -154,6 +154,7 @@ func main() {
 		doPack()
 		return nil
 	})
+	w.Bind("aiMod", func(orders string) aiAns { return localAI(orders) })
 	w.Bind("modTestStart", func() map[string]interface{} { return mtStart() })
 	w.Bind("modTestStatus", func() map[string]interface{} { return mtSnap() })
 	w.Bind("knowledge", func() string {

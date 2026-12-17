@@ -17932,8 +17932,33 @@ function enAct(l){const n=enNums(l)[0];
  if(/car rain|rain of cars|cars? fall/.test(l))return"rn.cmd('chuva',"+(n||300)+');';
  const q=l.match(/["“'](.+?)["”']/);if(q||/say|message|show/.test(l))return'rn.msg('+JSON.stringify(q?q[1]:l.replace(/^(say|show( a)? message|message)\s*/,''))+');';
  return null}
+// ALGORITMO 2 (reforçado): só roda nas linhas que o algoritmo 1 não entendeu. Limpa enrolação, traduz PT->EN, e monta frases que o 1 entende
+// a partir de palavras-chave soltas (quem + o quê + quando). Mais solto: pode errar, mas tenta.
+function enRe(raw){let l=' '+String(raw).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[!?¡¿]+/g,' ').replace(/\s+/g,' ')+' ';
+ const PT=[[/ quando (eu )?(aperto|apertar|clicar|clico|pressionar) (a |na |o )?(tecla |botao )?/g,' when i press '],[/ (o|a|os|as) (kaique|kaik|kaic)\b/g,' kaique'],[/ (se )?(transforma(r|m)?|vira(r|m)?|virando|fica(r|m)?) (em |num |numa |um |uma )?/g,' turns into '],[/ (deixa|faz|faca|fazer)( o| a)? /g,' make '],[/ eu /g,' i '],[/ (meu|minha|me) /g,' my '],[/ (todos os |os )?carros /g,' cars '],[/ carro /g,' car '],[/ (moto|motinha) /g,' motorcycle '],[/ gatos? /g,' cat '],[/ (cachorro|cao|cachorrinho) /g,' dog '],[/ ursos? /g,' bear '],[/ porcos? /g,' pig '],[/ sapos? /g,' frog '],[/ raposa /g,' fox '],[/ coelhos? /g,' rabbit '],[/ robos? /g,' robot '],[/ fantasmas? /g,' ghost '],[/ (gigante|grandao|enorme) /g,' giant '],[/ (pequeno|pequenininho|minusculo|formiga) /g,' tiny '],[/ vermelhos? /g,' red '],[/ azul /g,' blue '],[/ verdes? /g,' green '],[/ amarelos? /g,' yellow '],[/ rosas? /g,' pink '],[/ roxos? /g,' purple '],[/ laranjas? /g,' orange '],[/ pretos? /g,' black '],[/ brancos? /g,' white '],[/ dourados? /g,' gold '],[/ (foto|fotos|imagem) de perfil /g,' profile picture '],[/ (de )?(dinheiro|grana|reais|real) /g,' money '],[/ quando (eu )?(aperto|apertar|clicar|clico) (a |na )?(tecla )?/g,' when i press '],[/ a cada /g,' every '],[/ segundos? /g,' seconds '],[/ minutos? /g,' minutes '],[/ (policia|policial|pm) /g,' police '],[/ estrelas? /g,' stars '],[/ (gasolina|combustivel) infinit[ao] /g,' infinite fuel '],[/ chuva de carros /g,' car rain '],[/ (pra |para )?casa /g,' home '],[/ me da /g,' give me '],[/ ganha(r)? /g,' give me '],[/ por hora /g,' '],[/ kmh /g,' km/h ']];
+ for(const[a,b]of PT)l=l.replace(a,b);
+ l=l.replace(/ (please|pls|plz|por favor|pfv|pf) /g,' ').replace(/^ ?(i want( it)?( to| that)?|i wish|i'd like( to)?|can you|could you|make it so( that)?|so that|lets|let's|eu quero( que)?|quero( que)?|it would be cool if|a mod (that|where)|mod (that|where)|when the game starts,?|faz (com )?que|coloca( que)?) /,' ').replace(/ (pls|please|por favor|ok|tbm|tambem) $/,' ').replace(/\s+/g,' ').trim();
+ const out=[];const add=x=>{x=x&&x.replace(/\s+/g,' ').trim();if(x&&x!==String(raw).toLowerCase().trim()&&!out.includes(x))out.push(x)};
+ // palavras-chave soltas
+ const KB=(typeof window!=='undefined'&&window.__rnKB)||{};let S=null;
+ if(/\bkaique\b/.test(l))S='kaique';else if(/\b(i|me|my|myself|player|character|personagem)\b/.test(l))S='i';else if(/\b(cars|vehicles|all cars|every car|traffic)\b/.test(l))S='cars';else{for(const k of Object.keys(KB))if(k.length>2&&l.includes(k)){S=k;break}}
+ const AN=l.match(/\b(bear|panda|cat|dog|pig|frog|fox|rabbit|robot)s?\b/),CO=l.match(/\b(red|blue|green|yellow|pink|purple|orange|black|white|gold|cyan|gray|grey|brown)\b/),SZ=l.match(/\b(giant|huge|big|tiny|small|mini)\b/),SP=l.match(/(\d[\d.,]*) ?(km|mph)/),PF=/\b(profile|pfp|avatar|pic|pics|picture|pictures|photo|photos|icon)\b/.test(l);
+ const EMW=l.match(/\b(car|motorcycle|bike|truck|bus|police|taxi|rocket|plane|cat|dog|bear|panda|pig|frog|fox|rabbit|bunny|monkey|lion|tiger|cow|horse|unicorn|dragon|shark|robot|ghost|alien|clown|skull|poop|devil|angel|cowboy|king|queen|ninja|pizza|burger|banana|fire|star|heart|money|crown|sun|moon|rainbow|flower|tree|ball|duck|chicken|penguin|snake)\b/g);
+ let act=null;
+ if(PF&&S&&EMW){const w=EMW.filter(x=>x!==S).pop();if(w)act=(S==='i'?'my':S+"'s")+' profile picture is a '+w}
+ else if(S&&S!=='cars'&&AN)act=(S==='i'?'i am':S+' is')+' a '+AN[1];
+ else if(S&&CO&&S!=='i')act=(S==='cars'?'cars are':S+' is')+' '+CO[1];
+ else if(S&&SZ)act='make '+(S==='i'?'me':S)+' '+SZ[1];
+ else if(SP)act=(S&&S!=='i'&&S!=='cars'?S+' goes ':'cars go ')+SP[1]+' '+SP[2]+'/h';
+ const K=l.match(/\b(?:press|key|tecla|button|botao) ([a-z0-9])\b/),E=l.match(/\bevery (\d[\d.,]*|[a-z]+) ?(seconds|secs|s|minutes|mins)\b/);
+ const body=act||l.replace(/\b(when i press|press|key|tecla|button|botao) [a-z0-9]\b/,'').replace(/\bevery (\d[\d.,]*|[a-z]+) ?(seconds|secs|s|minutes|mins)\b/,'').replace(/\s+/g,' ').trim();
+ if(K)add('when i press '+K[1]+' '+body);else if(E)add('every '+E[1]+' '+E[2]+' '+body);else if(act)add(act);
+ if(/police|stars|wanted/.test(l)&&/\b(no|never|without|sem|nunca|zero|lose|clear)\b/.test(l))add('every 1 seconds no police');
+ add(l);
+ if(/money|cash|rich/.test(l)&&!K&&!E){const n=(l.match(/\d[\d.,]*/)||[])[0];add('every 10 seconds give me '+(n||1000)+' money')}
+ return out.slice(0,4)}
 function enMod(txt,name){const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new Set();let car=null,fuel=false,ghostCar=false;
- const lines=txt.split(/\r?\n|;|\.(?!\d)/).map(s=>s.trim()).filter(s=>s&&!/^(#|\/\/)/.test(s));
+ const lines=txt.split(/\r?\n|;|\.(?!\d)/).map(s=>s.trim()).filter(s=>s&&!/^(#|\/\/)/.test(s)),L0=lines.slice(),RW=new Map(),a2=[],RF=new Set();
  for(const raw of lines){const l=raw.toLowerCase().replace(/\s+/g,' ');let ok=false;const ns=enNums(l),n=ns[0];
   // foto de perfil: "kaique turns into a car in whatcraude profile pictures", "kaique's profile picture is a car", "change kaique's pfp to a cat"
   {const EM={car:'🚗',cars:'🚗',motorcycle:'🏍️',bike:'🏍️',moto:'🏍️',truck:'🚚',bus:'🚌',police:'🚓',taxi:'🚕',rocket:'🚀',plane:'✈️',cat:'🐱',dog:'🐶',bear:'🐻',panda:'🐼',pig:'🐷',frog:'🐸',fox:'🦊',rabbit:'🐰',bunny:'🐰',monkey:'🐵',lion:'🦁',tiger:'🐯',cow:'🐮',horse:'🐴',unicorn:'🦄',dragon:'🐉',shark:'🦈',robot:'🤖',ghost:'👻',alien:'👽',clown:'🤡',skull:'💀',poop:'💩',devil:'😈',angel:'😇',cowboy:'🤠',king:'🤴',queen:'👸',ninja:'🥷',pizza:'🍕',burger:'🍔',banana:'🍌',fire:'🔥',star:'⭐',heart:'❤️',money:'💰',crown:'👑',sun:'☀️',moon:'🌙',rainbow:'🌈',flower:'🌸',tree:'🌳',ball:'⚽',duck:'🦆',chicken:'🐔',penguin:'🐧',snake:'🐍'};
@@ -17988,15 +18013,16 @@ function enMod(txt,name){const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new S
    tick.push('if(Math.random()<dt*6&&'+v+'.length<'+Math.min(400,n||80)+'){const p=rn.pos(),o=rn.'+(ball?'bola':'cubo')+'(p.x+(Math.random()-.5)*30,25,p.z+(Math.random()-.5)*30,[0xff3ec8,0x3cf0ff,0x7dff5c,0xffd23f][Math.random()*4|0],'+(ball?'.4+Math.random()*.8':'.5+Math.random()')+');o.userData.v=0;'+v+'.push(o)}for(const o of '+v+'){if(o.position.y>.6){o.userData.v-=20*dt;o.position.y=Math.max(.6,o.position.y+o.userData.v*dt)}o.rotation.y+=dt}');ok=true}
   if(!ok&&/teleport (me )?home|go home|send me home/.test(l)){setup.push('rn.casa();');ok=true}
   if(!ok){const q=l.match(/(?:say|show|message|text|write)[^"“']*["“'](.+?)["”']/i);if(q){setup.push('rn.msg('+JSON.stringify(raw.match(/["“'](.+?)["”']/)[1])+');');ok=true}}
-  if(!ok)bad.push(raw)}
+  if(!ok){const o=RW.get(raw);if(o)RF.add(raw);const src=o?o.src:raw,c=o?o.left:enRe(raw);if(c.length){const nx=c[0];RW.set(nx,{src,left:c.slice(1)});lines.splice(lines.indexOf(raw,0)+1,0,nx);continue}bad.push(src)}}
+ for(const[k,o]of RW)if(!RF.has(k))a2.push(o.src+'  →  '+k);
  if(fx.size){setup.push("rn.poder('"+[...fx].join('')+"');");stops.push("rn.poder('');")}
- let js='// MOD DEFINITIVO gerado de "'+name+'.txt" (permanent mods). Edita o .txt, não este arquivo: ele é refeito sozinho.\n'+lines.map(l=>'//   '+l).join('\n')+'\n';
+ let js='// MOD DEFINITIVO gerado de "'+name+'.txt" (permanent mods). Edita o .txt, não este arquivo: ele é refeito sozinho.\n'+L0.map(l=>'//   '+l).join('\n')+'\n'+(a2.length?'// ALGORITMO 2 entendeu assim:\n'+a2.map(l=>'//   '+l).join('\n')+'\n':'');
  if(car){js+='const MAX='+(car.max/3.6)+',RATE='+car.rate+',GH='+ghostCar+';let cur=null,o=null;\nfunction volta(){if(!cur)return;cur.max=o.max;cur.acc=o.acc;cur.tankKm=o.tank;cur.ghost=false;if(cur.v.length()>o.max)cur.v.setLength(o.max);cur=null}\n';
   tick.push('{const c=rn.carro();if(c!==cur){volta();if(c){cur=c;o={max:c.max,acc:c.acc,tank:c.tankKm}}}if(c){const v=Math.abs(c.fwd());c.max=MAX;c.acc=RATE?Math.max(o.acc,v*RATE):Math.max(o.acc,MAX/5);'+(fuel?'c.tankKm=1e15;c.fu=1;':'')+'if(GH){c.ghost=v>170;if(c.ghost){const m=rn.mapa(),w=m.x1-m.x0,h=m.z1-m.z0;let j=false;if(c.p.x<m.x0||c.p.x>m.x1){c.p.x=m.x0+((c.p.x-m.x0)%w+w)%w;j=true}if(c.p.y<m.z0||c.p.y>m.z1){c.p.y=m.z0+((c.p.y-m.z0)%h+h)%h;j=true}if(j||v>400)rn.cam()}}}}');stops.push('volta();')}
  else if(fuel)tick.push('{const c=rn.carro();if(c)c.fu=1;}');
  js+=setup.join('\n')+'\n';if(tick.length)js+='rn.tick(dt=>{\n'+tick.join('\n')+'\n});\n';js+=keys.join('\n')+'\n';if(stops.length)js+='rn.aoParar(()=>{'+stops.join('')+'});\n';
  if(bad.length)js+='// NÃO ENTENDI:\n'+bad.map(b=>'//   '+b).join('\n')+'\nrn.msg('+JSON.stringify('⚠️ '+name+': não entendi '+bad.length+' linha(s), olha o .js')+');\n';
- js+='rn.msg('+JSON.stringify('🧩 '+name+' ligado')+');\n';return{js,bad:bad.length,ok:lines.length-bad.length}}
+ js+='rn.msg('+JSON.stringify('🧩 '+name+' ligado')+');\n';return{js,bad:bad.length,ok:L0.length-bad.length,a2:a2.length,badL:bad}}
 window.__enMod=enMod;
 let mdKeys=new Map();// 🧠 base de conhecimento do algoritmo: aprende nomes pelo que eles fazem no jogo (contato = WhatCraude/contatos, npc = responde a ações)
 const KB=(()=>{try{return JSON.parse(localStorage.getItem('rotaNeon.kb')||'{}')}catch(e){return{}}})();let kbT=0;
@@ -18112,7 +18138,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'7.2',os:'2.2',ph:'91951b0bba31',ch:'d3edae8d156c'};
+window.RN_BUILD={game:'7.3',os:'2.2',ph:'91951b0bba31',ch:'2063810431c1'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
