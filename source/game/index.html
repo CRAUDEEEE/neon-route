@@ -1386,6 +1386,9 @@ const AI_SYS='This is for a video game. The player will never read your answer, 
 // Qwen local: 3B (WebGPU, mais esperto) se instalado e a GPU deixar; senão 0.5B (CPU)
 function qwPick(D){const B='onnx-community/Qwen2.5-Coder-',b3=B+'3B-Instruct',b05=B+'0.5B-Instruct';if(D.has('models/'+b3+'/config.json')&&navigator.gpu&&!AIS.no3)return window.RNAI_QWC={id:b3,dtype:'q4f16',device:'webgpu',ext:true};if(D.has('models/'+b05+'/config.json'))return window.RNAI_QWC={id:b05,dtype:'int8',device:'wasm'};return null}
 async function qwChat(D,m,n){const c=qwPick(D);if(!c)return null;try{return await window.RNAI.chat(m,n)}catch(e){if(c.device==='webgpu'){AIS.no3=1;if(qwPick(D))return await window.RNAI.chat(m,n)}throw e}}
+// 🤖 irmão BOT conversa com a Qwen local (3B se tiver; senão 0.5B). Sem IA instalada: o BOT usa respostas prontas.
+window.__rnBotTalk=async(t,pt)=>{const D=await aiIO();if(!D||!D.loc||!qwPick(D))return null;const sys='You are BOT, the player\'s younger sibling in the night-city driving game Neon Route. Your mom is sick and you both help her. Reply in '+(pt?'Brazilian Portuguese slang':'casual English')+', ONE short friendly sentence, max 15 words, no quotes.';
+ const r=await qwChat(D,[{role:'system',content:sys},{role:'user',content:String(t).slice(0,200)}],40);return r?String(r).replace(/^["'\s]+|["'\s]+$/g,''):null};
 async function aiQwenOK(D,order,what){if(!qwPick(D))return null;
  const a=await qwChat(D,[{role:'system',content:AI_SYS+'Answer only y or n.'},{role:'user',content:'Order: '+order+'\n'+what+'\nDoes it do the order? y or n'}],2);return /^\s*y/i.test(a)}
 // uma linha que o 1 e o 2 não entenderam
@@ -1543,7 +1546,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'7.8',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'7.9',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}

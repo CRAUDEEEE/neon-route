@@ -1,7 +1,18 @@
-## Neon Route 7.8
+## Neon Route 7.9
 
-**💡 Optimized lighting** (Graphics → Optimized lighting, off by default)
-- Street lamps become a 4-sided light pyramid with a light texture, plus a soft light texture on the ground. No real lights, so it costs almost nothing, even in alleys full of lamps.
-- Cars light up where the lamp's (invisible) pyramid touches them, mostly on the roof and hood. It's done in the car's shader with the 8 nearest lamps, so there are no real lights and no extra shadows.
-- While it's on, it overrides lighting mods (for example "luz do poste realista"): their real lights are switched off, then come back when you turn the setting off.
-- Not available with the WebGPU renderer (the pyramids still show there, but cars aren't lit).
+**🤖 BOT sibling (offline co-op)**
+- Dial **#0987654321#** on the phone: a BOT sibling joins you as a co-op player. It runs on your own device, with no server and no internet.
+- It follows you on foot and in a car or bike, counts as your sibling in the campaign (co-op lines, arriving at story spots) and comments on what happens (cops, Mom…).
+- Dial the number again to send it home. It can't join while you're in an online room.
+
+**💬 Quick chat (Y)**
+- Quick phrases (Hi, Let's go, Wait, Thanks, Where are you?, Let's go to Mom) plus free text.
+- Goes to the real players in your Online NOW room and to the BOT.
+- The BOT replies with the local Qwen (Local AIs, 3B if installed, otherwise 0.5B); without it, it uses ready-made replies.
+
+**⚡ Far fewer draw calls**
+- Every part of every person (legs, head, eyes…) and of every car (body, glass, wheels, lights) is drawn in one batch, with the color per instance. In a busy street: 892 → 193 draw calls, same look.
+- Parts changed by mods (textures, paint) are still drawn the old way, so mods keep working.
+
+**Fixes**
+- Online players on foot (and the BOT) were invisible: they now always get a body.

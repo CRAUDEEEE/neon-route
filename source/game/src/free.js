@@ -543,7 +543,7 @@ gl_FragColor=vec4(c,1.);}`});G.skyM=skyM;if(GPU||GL1)skyM.visible=false;
   station=makeStation({res:()=>clamp(+gfx.pres||600,360,1440),sfx:n=>H.sfx(SM[n]||'tap'),bgm:k=>H.bgm&&H.bgm(k),pay:n=>{if(cash>=n){cash-=n;return true}return false},bright:v=>tvBright(v),off:()=>tvStOff()});window.__st=station;
   pets=makePets({scene,root:$('free'),pt:PTL,sfx:n=>H.sfx(n),post:p=>phone.post(p),toast:(i,t)=>msg(i+' '+t,'#7dff5c',2),shot:petShot,
    getP:()=>({x:foot.p.x,z:foot.p.y,y:(foot.y||0)+.25,yaw:foot.yaw,car:inCar}),onLand,seaDir});window.__pets=pets}
- if(FULL&&!story){try{story=makeStory({THREE,scene,pins:l=>{G.pins=window.__rnPins=l||[]},root:$('free'),pt:PTL,pos:()=>{const q=pp2();return{x:q.x,z:q.y}},inCar:()=>inCar,car:()=>inCar?player:null,yaw:()=>inCar?player.yaw:foot.yaw,cash:d=>{if(d)cash+=d;return cash},msg:(t,c)=>msg(t,c,2),wanted:()=>wanted,arrested:()=>!!arrest,setWp:(x,z)=>{if(x===null){gps.wp=null;gps.route=null;G.wpMarker.visible=false}else{gps.wp={x:clamp(x,XMIN,XMAX),z:clamp(z,ZMIN,ZMAX)};gps.t=0}},house:()=>G.house,stores:()=>G.stores,island:{x0:IX0,x1:IX1,z0:IZ0,z1:IZ1},modIsland:()=>!!G.modIsland,modCity:()=>!!MODCITY,carMesh:c=>carMesh(c,'park'),bikeMesh:c=>bikeMesh(c,false),repaint:repaintCar,noRender:on=>{G.noR=!!on;G.blindC=0},cam:()=>({p:camera.position.toArray().map(v=>Math.round(v*100)/100),q:camera.quaternion.toArray().map(v=>Math.round(v*1e4)/1e4),f:camera.fov}),rview:rView,skins:()=>SKINS,setSkin,skin:()=>foot&&foot.sk|0,remPed,remPedDel,blind:(on,x,z)=>{G.blind=!!on;G.blindC=0;if(x!=null)G.bp={x,z}},net:{spec:netSpec,med:netMed,snap:netSnap,apply:netApply,guest:netGuest,isG:()=>NET.g,event:netEvent,setEv:f=>{NET.ev=f}},wc:(n,ic,t)=>{try{phone&&phone.wcMsg&&phone.wcMsg(n,ic,t)}catch(e){}},sfx:n=>{try{H.sfx(n)}catch(e){}},setMenu:on=>{menuOpen=on;keys.clear()}});window.__story=story}catch(e){console.error(e)}}
+ if(FULL&&!story){try{story=makeStory({THREE,scene,pins:l=>{G.pins=window.__rnPins=l||[]},root:$('free'),pt:PTL,pos:()=>{const q=pp2();return{x:q.x,z:q.y}},inCar:()=>inCar,car:()=>inCar?player:null,yaw:()=>inCar?player.yaw:foot.yaw,cash:d=>{if(d)cash+=d;return cash},msg:(t,c)=>msg(t,c,2),wanted:()=>wanted,arrested:()=>!!arrest,setWp:(x,z)=>{if(x===null){gps.wp=null;gps.route=null;G.wpMarker.visible=false}else{gps.wp={x:clamp(x,XMIN,XMAX),z:clamp(z,ZMIN,ZMAX)};gps.t=0}},house:()=>G.house,stores:()=>G.stores,island:{x0:IX0,x1:IX1,z0:IZ0,z1:IZ1},modIsland:()=>!!G.modIsland,modCity:()=>!!MODCITY,carMesh:c=>carMesh(c,'park'),bikeMesh:c=>bikeMesh(c,false),repaint:repaintCar,noRender:on=>{G.noR=!!on;G.blindC=0},cam:()=>({p:camera.position.toArray().map(v=>Math.round(v*100)/100),q:camera.quaternion.toArray().map(v=>Math.round(v*1e4)/1e4),f:camera.fov}),rview:rView,skins:()=>SKINS,setSkin,skin:()=>foot&&foot.sk|0,remPed,remPedDel,blind:(on,x,z)=>{G.blind=!!on;G.blindC=0;if(x!=null)G.bp={x,z}},net:{spec:netSpec,med:netMed,snap:netSnap,apply:netApply,guest:netGuest,isG:()=>NET.g,event:netEvent,setEv:f=>{NET.ev=f}},wc:(n,ic,t)=>{try{phone&&phone.wcMsg&&phone.wcMsg(n,ic,t)}catch(e){}},sfx:n=>{try{H.sfx(n)}catch(e){}},setMenu:on=>{menuOpen=on;keys.clear()},clearKeys:()=>keys.clear()});window.__story=story}catch(e){console.error(e)}}
  G.wpMarker=new THREE.Mesh(G.marker.geometry,new THREE.MeshBasicMaterial({color:hdr(0xff3ec8,2),transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));G.wpMarker.visible=false;scene.add(G.wpMarker);
  for(let k=0;k<70;k++){if(k>=34&&G.modIsland)break;const x=k<34?R(SIZE+HALF+12,SIZE+90):G.islandSpots[k%30][0]+R(-8,8),z=k<34?R(0,SIZEZ):G.islandSpots[k%30][1]+R(-8,8);const n=1+(Math.random()*3|0);for(let q=0;q<n;q++)idlePed(x+Math.cos(q*2.1)*1,z+Math.sin(q*2.1)*1,Math.atan2(-Math.cos(q*2.1),-Math.sin(q*2.1)),n>1)}
  {const n=4000,pos=new Float32Array(n*6);for(let i=0;i<n;i++){const x=rnd(-60,60),y=rnd(0,40),z=rnd(-60,60);pos.set([x,y,z,x-.05,y-.9,z],i*6)}
@@ -757,7 +757,8 @@ function makePed(shirt,pants,cop){
  return{id:nextId++,shirt,pants,skin:SKIN[Math.random()*4|0],hairC:cop?null:(Math.random()<.85?HAIRC[Math.random()*HAIRC.length|0]:null),r:null,blink:rnd(1,4),expr:'calm',mood:Math.random()<.4?'happy':'calm',talkPh:rnd(0,6),tt:rnd(1,4),talk:false,cop:!!cop,
   p:new THREE.Vector2(),yaw:0,ph:0,amp:0,armL:null,armR:null,legL:null,legR:null,sit:0,bodyRx:0,hy:0,vx:0,vz:0,state:'walk',t:0,y:0,vy:0,d:0,vis:false};
 }
-function makeRig(){
+function makeRig(){const R=makeRig0();ALLR.push(R);return R}
+function makeRig0(){
  const g=new THREE.Group(),body=new THREE.Group();g.add(body);const dm=skinM;
  const lL=new THREE.Mesh(G.leg,dm),lR=new THREE.Mesh(G.leg,dm);lL.position.set(-.13,.86,0);lR.position.set(.13,.86,0);
  const to=new THREE.Mesh(G.torso,dm);to.position.y=1.22;to.castShadow=true;
@@ -780,9 +781,32 @@ function makeRig(){
  // orelhas e nariz (mesma pele, nao se mexem em relacao a cabeca) viram parte da cabeca: mesmo visual, 3 chamadas a menos por pessoa
  {const parts=[[hd.geometry,null],[earL.geometry,earL],[earR.geometry,earR],[nose.geometry,nose]];const gs=parts.map(([q,m])=>{const c=q.index?q.toNonIndexed():q.clone();if(m){m.updateMatrix();c.applyMatrix4(m.matrix)}return c});
   const nm=Object.keys(gs[0].attributes).filter(n=>gs.every(q=>q.attributes[n]));gs.forEach(q=>{for(const n of Object.keys(q.attributes))if(!nm.includes(n))q.deleteAttribute(n);q.morphAttributes={};q.clearGroups()});
-  let mg=null;try{mg=mergeGeometries(gs,false)}catch(e){}gs.forEach(q=>q.dispose());if(mg){hd.geometry=mg;hd.remove(earL,earR);face.remove(nose)}}
+  let mg=G.hdMg||null;if(!mg){try{mg=mergeGeometries(gs,false)}catch(e){}G.hdMg=mg}gs.forEach(q=>q.dispose());if(mg){hd.geometry=mg;hd.remove(earL,earR);face.remove(nose)}}
  return{neck,hL,hR,sL,sR,m:g,body,lL,lR,to,hd,face,wL,wR,eL,eR,lidL,lidR,bL,bR,nose,mo,earL,earR,aL,aR,cap,visor,hair};
 }
+// PESSOAS EM LOTE: cada parte do corpo (perna, tronco, cabeca, olho...) de TODAS as pessoas vira 1 desenho so (InstancedMesh
+// com a cor por instancia). Os bonecos continuam existindo (animacao igual), so nao sao desenhados um por um (layer 1).
+// Parte com material de mod (textura, pintar) continua sendo desenhada normal.
+const ALLR=[],PIB=new Map();let pedWhite=null;
+let carWhite=null;const KMS=new Set();
+function pedFam(m){if(!m)return null;if(m===skinM||m===G.shoeM||m===G.copM)return'p';for(const k in pedMats)if(pedMats[k]===m)return'p';for(const k in paint)if(paint[k]===m)return'c';
+ if(!KMS.size)for(const q of[G.eyeM,G.whiteM,G.mouthM,G.browM,glassM,headM,tailM,wheelM,G.rimM,G.trimM,G.plateM,glowM,sirR,sirB])if(q)KMS.add(q);return KMS.has(m)?'b':null}
+const _pc=new THREE.Color(),_pw=new THREE.Color(1,1,1),_pmx=new THREE.Matrix4(),_pfr=new THREE.Frustum(),_psp=new THREE.Sphere();
+function pedInst(){if(GPU||GL1)return;const roots=[];for(const r of ALLR)roots.push(r.m);for(const c of scene.children)if(c.userData.wh&&c.userData.sh)roots.push(c);
+ const reset=m=>m.traverse(o=>{if(o.isMesh&&o.layers.mask===2)o.layers.set(0)});
+ if(window.__noPI){roots.forEach(reset);for(const B of PIB.values())B.im.visible=false;return}
+ if(!pedWhite){pedWhite=M({color:0xffffff,roughness:.85});carWhite=lampLit(M({color:0xffffff,roughness:.28,metalness:.65}))}
+ for(const B of PIB.values())B.n=0;let nIn=0;
+ const vis=o=>{for(let q=o;q;q=q.parent){if(!q.visible)return false;if(q.parent===scene)return true}return false};
+ camera.updateMatrixWorld();_pfr.setFromProjectionMatrix(_pmx.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const rm of roots){if(!rm.visible||rm.parent!==scene){reset(rm);continue}_psp.center.copy(rm.position);_psp.radius=8;const inV=_pfr.intersectsSphere(_psp);rm.updateMatrixWorld(true);
+  rm.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const f=o.material&&!Array.isArray(o.material)&&!o.material.map&&!o.userData.mod&&!o.morphTargetInfluences?pedFam(o.material):null;if(!f){if(o.layers.mask===2)o.layers.set(0);return}
+   if(o.layers.mask!==2)o.layers.set(1);if(!inV||!vis(o))return;nIn++;
+   const k=o.geometry.uuid+'|'+(f==='b'?o.material.uuid:f)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0);let B=PIB.get(k);
+   if(!B||B.n>=B.cap){const cap=B?B.cap*2:64,im=new THREE.InstancedMesh(o.geometry,f==='p'?pedWhite:f==='c'?carWhite:o.material,cap);im.frustumCulled=false;im.castShadow=o.castShadow;im.receiveShadow=o.receiveShadow;im.renderOrder=o.renderOrder;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.setColorAt(0,_pw);scene.add(im);
+    if(B){for(let i=0;i<B.n;i++){B.im.getMatrixAt(i,_pmx);im.setMatrixAt(i,_pmx);B.im.getColorAt(i,_pc);im.setColorAt(i,_pc)}scene.remove(B.im);B.im.dispose();B.im=im;B.cap=cap}else{B={im,n:0,cap};PIB.set(k,B)}}
+   B.im.setMatrixAt(B.n,o.matrixWorld);B.im.setColorAt(B.n,f==='b'?_pw:o.material.color);B.n++})}
+ let nd=0;for(const B of PIB.values()){B.im.count=B.n;B.im.visible=B.n>0;if(B.n){nd++;B.im.instanceMatrix.needsUpdate=true;B.im.instanceColor.needsUpdate=true}}window.__piStat={roots:roots.length,parts:nIn,draws:nd}}
 function dressRig(r,o){const sk=pedMat(o.skin);r.lL.material=r.lR.material=pedMat(o.pants);r.to.material=r.aL.material=r.aR.material=pedMat(o.shirt);
  r.hd.material=r.neck.material=r.hL.material=r.hR.material=r.nose.material=r.earL.material=r.earR.material=r.lidL.material=r.lidR.material=sk;r.cap.visible=r.visor.visible=o.cop;r.hair.visible=!!o.hairC&&!o.cop;if(r.hair.visible)r.hair.material=pedMat(o.hairC);{const hc=HCUT[o.cut|0]||HCUT[0];r.hair.scale.set(hc[0],hc[1],hc[2]);r.hair.position.set(0,.01+hc[3],hc[4])}if(FULL&&window.__rnMods)try{modRig(r,o)}catch(e){}}
 function tickFace(o,dt){o.blink-=dt;if(o.blink<-.13)o.blink=rnd(1.5,4.5);o.talkPh+=dt*14}
@@ -887,7 +911,8 @@ function lodPass(){
  for(const o of peds){if(o.perm)continue;const d=Math.hypot(o.p.x-pp.x,o.p.y-pp.y);o.d=d;o.vis=d<Math.max(240,PRr)&&(d<CM||inView(o.p.x,o.p.y,1.6+CM));if(d<PRg&&(o.vis||d<Math.min(10,ND)))want.push(o)}
  want.sort((a,b)=>a.d-b.d);const keep=new Set(want.slice(0,RMAX));
  for(const o of peds){if(!o.perm&&o.r&&!keep.has(o)){o.r.m.visible=false;RIGS.push(o.r);o.r=null}}
- {let nw=0;for(const o of keep){if(!o.r){if(nw>=4)break;const r=RIGS.pop();if(!r)break;nw++;o.r=r;dressRig(r,o);r.m.visible=true}}}// troca aos poucos (max 4 por quadro): sem travadinha
+ {let nw=0;for(const o of keep){if(!o.r){if(nw>=4)break;const r=RIGS.pop();if(!r)break;nw++;o.r=r;dressRig(r,o);r.m.visible=true}}}
+ for(const o of peds)if(o.rp&&!o.r){const r=RIGS.pop()||makeRig();o.r=r;dressRig(r,o);r.m.visible=true}// jogador remoto / irmão BOT a pé: sempre com boneco// troca aos poucos (max 4 por quadro): sem travadinha
  let n=0,pf=0,pi=0;
  for(const o of peds){if(o.r){pf++;poseRig(o,(o.perm?true:o.d<34));const nd=o.perm||o.d<ND||!SUAVE,r=o.r;if(r.hL.visible!==nd){r.hL.visible=r.hR.visible=r.sL.visible=r.sR.visible=nd}const nl=nd||!LEVE;if(r.neck.visible!==nl){r.neck.visible=nl;r.to.castShadow=r.hd.castShadow=nl}continue}
   if(o.vis&&LEVE&&!PI_.bad&&!o.cop&&o.d<PRr&&pc<PI_.N){try{prettyPut(o,pc);pc++;continue}catch(e){console.error(e);PI_.bad=1}}
@@ -1131,6 +1156,7 @@ function phoneCall(n){const T=(a,b)=>PTL()?a:b;try{const NM={'987654321':'mae','
   if(cooked<10)return{icon:'👨‍🍳',name:nm,lines:[T('Pizzaria Neon, vagas de pizzaiolo.','Pizzaria Neon, pizza chef jobs.'),T('Você ainda não tem experiência. Asse 10 pizzas no forno de casa ('+cooked+'/10) e liga de novo!','You have no experience yet. Bake 10 pizzas in your home oven ('+cooked+'/10) and call back!')]};
   if(wanted>0||job||race&&race.st!=='end'&&race.st!=='away')return{icon:'👨‍🍳',name:nm,lines:[T('Agora não dá: resolve o que tá fazendo primeiro.','Not now: finish what you are doing first.')]};
   return{icon:'👨‍🍳',name:nm,lines:[T('Pizzaria Neon, vagas de pizzaiolo.','Pizzaria Neon, pizza chef jobs.'),T('10 pizzas assadas? Contratado! 👨‍🍳','10 pizzas baked? Hired! 👨‍🍳'),T('Já tô te trazendo pra cá…','Bringing you here now…')],after:chefStart}}
+ if(FULL&&story&&story.bot&&/^#?0987654321#?$/.test(n)){const on=story.botOn();return{icon:'🤖',name:T('Irmão BOT','BOT sibling'),lines:on?[T('Fala aí!','Hey!'),T('Beleza, vou nessa. Até mais! 👋','Alright, heading out. See ya! 👋')]:[T('*bip* Irmão BOT na linha.','*beep* BOT sibling on the line.'),T('Tô indo aí jogar contigo! 🤖🏎️','On my way to play with you! 🤖🏎️')],after:()=>story.bot()}}
  if(ZC2.dial&&ZC2.dial[n]){const d=ZC2.dial[n];return{icon:'🧩',name:T('Código ','Code ')+n,lines:[T('*bip* Código aceito.','*beep* Code accepted.'),d.desc||'🧩 mod'],after:()=>{try{d.fn()}catch(e){console.error(e)}}}}
  if(n==='190')return{icon:'🚓',name:T('Polícia — 190','Police — 190'),lines:[T('190, qual a sua emergência?','190, what is your emergency?'),T('…Ok. Já localizamos você.','…Okay. We have your location.'),T('Uma viatura está a caminho.','A patrol car is on the way.')],after:()=>{wanted=Math.max(wanted,1);evade=0;cleanT=0}};
  if(n==='195'&&race&&race.st!=='end'&&race.st!=='away')return{icon:'🏍️',name:'Pizzaria Neon',lines:[T('Você tá num racha! Termina primeiro.','You are in a race! Finish it first.')]};
@@ -1886,7 +1912,7 @@ function loop(t){
  if(FPSCAP&&!stM&&t-lastDraw<1000/FPSCAP-1.5)return;lastDraw=FPSCAP&&!stM?Math.max(lastDraw+1000/FPSCAP,t-1000/FPSCAP):t;// limite sem deriva (30 nao cai pra 20)
  const dt=Math.min(.05,Math.max(0,(t-last)/1000));last=t;
  let c0,c1,c2;try{c0=performance.now();if(stM)stTick(dt);else if(!menuOpen)update(dt);else if(story)story.bg(dt);c1=performance.now();
- if(showStats)renderer.info.reset();if(stM){tvDomTick();if(station.is3d())renderTvFull();H.music();c2=performance.now()}else{if(mayoOn){renderer.setRenderTarget(null);renderer.setClearColor(0xff6ad8,1);renderer.clear()}else if(G.blind||G.noR){if(!G.blindC){G.blindC=1;renderer.setRenderTarget(null);renderer.setClearColor(0x2b3646,1);renderer.clear()}}else{G.blindC=0;recPre();composer.render()}if(snapQ.length&&snapQ[0].t<=0)snapNow();if(phone&&phone.camRect){const cr=phone.camRect(),mp=$('fMap');if(mp){const hv=cr||(FULL&&phone.open)?'hidden':'';if(mp.style.visibility!==hv)mp.style.visibility=hv}if(cr&&cr.width>4&&!mayoOn)renderFP(cr)}if(phone&&phone.mini){const mg=phone.mini();if(mg&&mg.rect.width>4)renderMini(mg)}H.music();c2=performance.now()}}catch(e){console.error(e);running=false;cancelAnimationFrame(raf);if(window.__freeErr)window.__freeErr(e);return}if(showStats){ST.cu=(ST.cu||0)*.9+(c1-c0)*.1;ST.cr=(ST.cr||0)*.9+(c2-c1)*.1}
+ try{pedInst()}catch(e){console.error(e)}if(showStats)renderer.info.reset();if(stM){tvDomTick();if(station.is3d())renderTvFull();H.music();c2=performance.now()}else{if(mayoOn){renderer.setRenderTarget(null);renderer.setClearColor(0xff6ad8,1);renderer.clear()}else if(G.blind||G.noR){if(!G.blindC){G.blindC=1;renderer.setRenderTarget(null);renderer.setClearColor(0x2b3646,1);renderer.clear()}}else{G.blindC=0;recPre();composer.render()}if(snapQ.length&&snapQ[0].t<=0)snapNow();if(phone&&phone.camRect){const cr=phone.camRect(),mp=$('fMap');if(mp){const hv=cr||(FULL&&phone.open)?'hidden':'';if(mp.style.visibility!==hv)mp.style.visibility=hv}if(cr&&cr.width>4&&!mayoOn)renderFP(cr)}if(phone&&phone.mini){const mg=phone.mini();if(mg&&mg.rect.width>4)renderMini(mg)}H.music();c2=performance.now()}}catch(e){console.error(e);running=false;cancelAnimationFrame(raf);if(window.__freeErr)window.__freeErr(e);return}if(showStats){ST.cu=(ST.cu||0)*.9+(c1-c0)*.1;ST.cr=(ST.cr||0)*.9+(c2-c1)*.1}
  try{const iv=t-(NET.lt||t);NET.lt=t;netMs(iv,performance.now()-c0)}catch(e){}
  fpsN++;fpsT+=dt;if(fpsT>=.5){ST.fps=Math.round(fpsN/fpsT);fpsN=0;fpsT=0;if(showStats)drawStats()}
 }
@@ -1939,7 +1965,7 @@ function resize(){if(!built||!running)return;camera.aspect=innerWidth/innerHeigh
 addEventListener('resize',resize);
 
 /* ---------- entrada ---------- */
-addEventListener('keydown',e=>{if(!running)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if(!running)return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;const k=e.key.toLowerCase();if(story&&story.typing&&story.typing()){story.key(k);e.preventDefault();return}
  if(pets&&pets.isOpen()){if(k==='escape'){e.preventDefault();pets.close()}return}
  if(tvFull){e.preventDefault();if(k==='escape'){if(!e.repeat)stFull(false);return}station.key(e.key,true,e.repeat);return}
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
