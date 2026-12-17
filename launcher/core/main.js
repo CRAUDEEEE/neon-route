@@ -130,7 +130,12 @@ module.exports=function(C){
       const miss=Object.entries(j.files).filter(([n])=>!fs.existsSync(path.join(t,n)));const pk=miss.find(([n])=>n===path.basename(PK));
       if(pk)try{await fetch1(...pk)}catch(e){return{err:'Could not download the tools: '+e.message}}
       (async()=>{for(const m of miss)if(m!==pk)try{await fetch1(...m)}catch(e){}})()}
-    shell.openPath(PK).then(e=>{if(e)shell.openPath(t)});return{ok:1}}
+    shell.openPath(PK).then(e=>{if(e)shell.openPath(t)});
+    // after opening: keep the picker up to date for next time (tools update themselves)
+    (async()=>{try{const j=JSON.parse((await get(PAGES+'ferramentas/ferramentas.json',8000)).toString()),f=j.files[path.basename(PK)];if(!f)return;
+      if(crypto.createHash('sha256').update(fs.readFileSync(PK)).digest('hex')===f.sha256)return;await new Promise(o=>setTimeout(o,4000));
+      const b=await get(PAGES+'ferramentas/'+f.path.split('/').map(encodeURIComponent).join('/'),60000);if(crypto.createHash('sha256').update(b).digest('hex')===f.sha256)fs.writeFileSync(PK,b)}catch(e){}})();
+    return{ok:1}}
   ipcMain.handle('state',()=>state());ipcMain.handle('refresh',()=>refresh());
   // a new build can be mid-deploy on GitHub Pages (404 for a few seconds): refresh and try again, 3 times
   ipcMain.handle('download',async(e,rv)=>{for(let i=0;i<3;i++){try{return{ok:1,s:await download(rv)}}catch(err){if(i===2||!/HTTP (404|5)/.test(String(err&&err.message)))return{err:err.message};if(win)win.webContents.send('prog',{got:0,tot:1});await new Promise(r=>setTimeout(r,15000));await refresh()}}});
