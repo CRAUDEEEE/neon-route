@@ -261,7 +261,7 @@ function lbMsg(top,o){if(!o||o.id===LB.id)return;
 let psT=0;function paintSoon(){if(psT)return;psT=setTimeout(()=>{psT=0;if(panOpen==='mp')paint()},400)}
 function joinRoom(id,pw,viaIP){if(conn()||MP.hub)return;LB.joining=viaIP?'ip':id;MP.st=tr('chamando…','calling…');const go=()=>{if(!LB.ok){if(!LB.ws)lbConnect();setTimeout(go,500);return}lbPub(viaIP?T_IP(viaIP):'rn6/u/'+id,{t:'join',id:LB.id,n:MP.name,pw:pw?fnv(pw+(viaIP?'ip':id)):''})};go();paint()}
 function makeRoom(rn,pw,m,blind){mpEnd();MP.hub=true;MP.blind=!!blind;MP.room={rn:(rn||MP.name).slice(0,24),pw:pw||'',m:blind?11:Math.min(10,Math.max(2,m|0||10))};NR='H';LB.ipOn=true;if(!LB.ws)lbConnect();lbScope();if(blind){A.blind(1);blindUI();close()}MP.st=tr('sala aberta, esperando gente…','room open, waiting for people…');if(panOpen==='mp')paint()}
-function lbTick(dt){const want=panOpen==='mp'||MP.hub||LB.joining;if(!want)return;if(!LB.ws)lbConnect();pubIP();LB.pt+=dt;
+function lbTick(dt){const want=panOpen==='mp'||MP.hub||LB.joining;if(!want){/* privacidade: offline de fabrica, sem lobby aberto fora do online NOW */if(LB.ws&&!conn()){try{LB.ws.close()}catch(e){}LB.ws=null;LB.ok=false}return}if(!LB.ws)lbConnect();pubIP();LB.pt+=dt;
  if(LB.pt>=4&&LB.ok){LB.pt=0;lbScope();if(MP.hub&&MP.room&&!MP.man){const ad=roomAd();lbPub(T_ON,ad);const l=T_LAN();if(l)lbPub(l,ad)}}
  const now=performance.now();for(const[k,r]of LB.rooms)if(now-r.ts>13000){LB.rooms.delete(k);if(panOpen==='mp')paintSoon()}}
 
