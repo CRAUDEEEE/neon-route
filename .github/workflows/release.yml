@@ -43,6 +43,6 @@ jobs:
           grep -v '^#' release/backfill.txt | while read -r BV BC BF; do
             [ -n "$BV" ] || continue; T="v$BV"; mkdir -p "bf/$BV"; git show "$BC:$BF" > "bf/$BV/Neon-Route-Game.html"
             if ! gh release view "$T" >/dev/null 2>&1; then
-              gh release create "$T" "bf/$BV/Neon-Route-Game.html" --target "$(git rev-parse "$BC")" --title "Neon Route $BV" --notes "Game $BV. Pick it in the launcher (VERSION list) or download the .html and open it in a browser." --latest=false
+              gh release create "$T" "bf/$BV/Neon-Route-Game.html" --target "$GITHUB_SHA" --title "Neon Route $BV" --notes "Game $BV. Pick it in the launcher (VERSION list) or download the .html and open it in a browser." --latest=false
             elif ! gh release view "$T" --json assets -q '.assets[].name' | grep -qx Neon-Route-Game.html; then gh release upload "$T" "bf/$BV/Neon-Route-Game.html"; fi
           done
