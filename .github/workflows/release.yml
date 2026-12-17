@@ -39,10 +39,14 @@ jobs:
           V="v$(cat release/version.txt)"
           if gh release view "$V" >/dev/null 2>&1; then gh release upload "$V" out/* --clobber
           else gh release create "$V" out/* --title "Neon Route ${V#v}" --notes-file release/notes.md --latest; fi
+          # only the newest release keeps its notes (what changed); older ones are cleared
+          for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
+            [ "$t" = "$V" ] || gh release edit "$t" --notes "" >/dev/null
+          done
           # Every release stays (each one = a game version in the launcher). Old releases listed in release/backfill.txt are rebuilt if missing.
           grep -v '^#' release/backfill.txt | while read -r BV BC BF; do
             [ -n "$BV" ] || continue; T="v$BV"; mkdir -p "bf/$BV"; git show "$BC:$BF" > "bf/$BV/Neon-Route-Game.html"
             if ! gh release view "$T" >/dev/null 2>&1; then
-              gh release create "$T" "bf/$BV/Neon-Route-Game.html" --target "$GITHUB_SHA" --title "Neon Route $BV" --notes "Game $BV. Pick it in the launcher (VERSION list) or download the .html and open it in a browser." --latest=false
+              gh release create "$T" "bf/$BV/Neon-Route-Game.html" --target "$GITHUB_SHA" --title "Neon Route $BV" --notes "" --latest=false
             elif ! gh release view "$T" --json assets -q '.assets[].name' | grep -qx Neon-Route-Game.html; then gh release upload "$T" "bf/$BV/Neon-Route-Game.html"; fi
           done

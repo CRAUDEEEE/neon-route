@@ -149,6 +149,8 @@ func main() {
 		doPack()
 		return nil
 	})
+	w.Bind("modTestStart", func() map[string]interface{} { return mtStart() })
+	w.Bind("modTestStatus", func() map[string]interface{} { return mtSnap() })
 	w.Bind("knowledge", func() string {
 		b, _ := os.ReadFile(filepath.Join(gameRoot(), "mod saves", "knowledge.json"))
 		return string(b)

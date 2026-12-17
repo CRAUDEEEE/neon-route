@@ -2,6 +2,8 @@
 const {app,BrowserWindow,ipcMain,shell,net}=require('electron');const fs=require('fs'),path=require('path'),crypto=require('crypto');
 module.exports=function(C){
   const {UD,PAGES,get,cmp}=C;
+  // "debug" mod test (Mod Manager -> Settings): --modtest=<mod.js> [--modtest-out=<result.json>]
+  const ARG=k=>(process.argv.find(a=>a.startsWith(k))||'').slice(k.length),MT=ARG('--modtest='),MTO=ARG('--modtest-out=')||(MT&&MT+'.result.json');
   // game folder (exdata, mods, maps...) lives next to the launcher, like the old version. Engine files sit in a hidden "useless" folder.
   const EXE=path.dirname(process.execPath),INU=/^\.?useless$/i.test(path.basename(EXE));
   let ROOT=process.env.NEON_ROUTE_DATA||(INU?path.dirname(EXE):EXE);
@@ -16,7 +18,7 @@ module.exports=function(C){
       const t='[Desktop Entry]\nType=Application\nName=Neon Route\nComment=Neon Route Launcher\nExec="'+st+'"\nIcon='+ico+'\nCategories=Game;\nTerminal=false\n';
       for(const f of[path.join(desk,'neon-route.desktop'),path.join(app.getPath('home'),'.local/share/applications/neon-route.desktop')]){try{if(S.sc!==st||!fs.existsSync(f)){fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,t);fs.chmodSync(f,0o755)}}catch(e){}}
       S.sc=st;save()}}catch(e){}}
-  setTimeout(shortcut,1500);
+  if(!MT)setTimeout(shortcut,1500);
   if(INU&&process.platform==='win32')try{require('child_process').execFile('attrib',['+h',EXE],{windowsHide:true},()=>{})}catch(e){}const VD=path.join(UD,'versions');fs.mkdirSync(VD,{recursive:true});
   const SF=path.join(UD,'settings.json');let S=Object.assign({renderer:'webgl2',backend:'auto',keepOpen:false},C.settings);
   const save=()=>{try{fs.writeFileSync(SF,JSON.stringify(S))}catch(e){}};
@@ -54,13 +56,39 @@ module.exports=function(C){
     game.loadFile(f,{hash:S.renderer==='webgl1'?'gl1':''});
     game.on('closed',()=>{game=null;if(win&&!win.isDestroyed()){win.show();win.webContents.send('st',state())}else app.quit()});
     if(!S.keepOpen&&win)win.hide()}
+  // runs the game hidden (offscreen, no video, tiny canvas, fresh test save), loads the mod, plays it very fast with random input, writes ok/error and quits
+  async function modTest(){
+    const out=o=>{o.mod=path.basename(MT);try{fs.writeFileSync(MTO,JSON.stringify(o))}catch(e){}try{process.stdout.write(JSON.stringify(o)+'\n')}catch(e){}app.exit(o.ok?0:1)};
+    let code;try{code=fs.readFileSync(MT,'utf8')}catch(e){return out({ok:false,err:'mod file not found: '+MT})}
+    let g=installed().filter(o=>!/^r/.test(o.v))[0]||installed()[0];
+    if(!g){try{await refresh();await download();g=installed()[0]}catch(e){}}
+    if(!g)return out({ok:false,err:'game not found (open the launcher once with internet to download it)'});
+    const TR=path.join(UD,'modtest');try{fs.rmSync(TR,{recursive:true,force:true})}catch(e){}fs.mkdirSync(path.join(TR,'h'),{recursive:true});
+    const T=Buffer.from(JSON.stringify({name:path.basename(MT),code})).toString('base64');
+    const w=new BrowserWindow({width:160,height:90,show:false,webPreferences:{offscreen:true,partition:'modtest',preload:path.join(C.dir,'preload-game.js'),
+      additionalArguments:['--rn-r=webgl1','--rn-d='+TR,'--rn-h='+path.join(TR,'h'),'--rn-v='+C.v,'--rn-test='+T],sandbox:false,contextIsolation:false,backgroundThrottling:false}});
+    try{w.webContents.setFrameRate(1)}catch(e){}
+    const to=setTimeout(()=>out({ok:false,err:'timeout: the game did not finish the test in 120 s'}),120000);
+    ipcMain.once('modtest',(e,r)=>{clearTimeout(to);try{w.destroy()}catch(x){}try{fs.rmSync(TR,{recursive:true,force:true})}catch(x){}out(Object.assign(r,{game:g.game||g.v}))});
+    w.webContents.on('render-process-gone',(e,d)=>{clearTimeout(to);out({ok:false,err:'game crashed ('+d.reason+')'})});
+    w.loadFile(path.join(VD,String(g.v),'game.html'),{hash:'gl1'})}
+  // 🛠 tools (Windows): Mod Manager + Map Converter in "tools" next to the game folders; downloaded from GitHub Pages if missing
+  async function tools(){const t=path.join(ROOT,'tools');
+    if(process.platform!=='win32')return{err:'The tools are Windows only'};
+    const has=()=>{try{return fs.readdirSync(t).some(n=>/\.exe$/i.test(n))}catch(e){return false}};
+    if(!has()){try{const j=JSON.parse((await get(PAGES+'ferramentas/ferramentas.json',8000)).toString());fs.mkdirSync(t,{recursive:true});
+      for(const [n,f] of Object.entries(j.files)){const b=await get(PAGES+'ferramentas/'+f.path.split('/').map(encodeURIComponent).join('/'),60000);
+        if(f.sha256&&crypto.createHash('sha256').update(b).digest('hex')!==f.sha256)throw new Error('download corrupted');fs.writeFileSync(path.join(t,n),b)}}
+      catch(e){return{err:'Could not download the tools: '+e.message}}}
+    shell.openPath(t);return{ok:1}}
   ipcMain.handle('state',()=>state());ipcMain.handle('refresh',()=>refresh());
   ipcMain.handle('download',async(e,rv)=>{try{return{ok:1,s:await download(rv)}}catch(e){return{err:e.message}}});
   ipcMain.handle('play',(e,v)=>{try{play(v);return{ok:1}}catch(e){return{err:e.message}}});
   ipcMain.handle('set',(e,k,v)=>{const rs=k==='backend'&&S.backend!==v;S[k]=v;save();return{restart:rs}});
   ipcMain.handle('restart',()=>{app.relaunch();app.exit(0)});
-  ipcMain.handle('open',(e,w)=>{if(w==='folder')shell.openPath(ROOT);else if(w==='tools'){const t=path.join(ROOT,'tools');if(fs.existsSync(t))shell.openPath(t);else shell.openExternal('https://github.com/sobt-games/neon-route/releases/latest')}else if(w==='versions')shell.openPath(VD);else if(w==='browser')shell.openExternal(PAGES);else if(w==='runtime'){const i=info();shell.openExternal(i&&(process.platform==='win32'?i.win:i.linux)||'https://github.com/sobt-games/neon-route/releases')}else if(w==='releases')shell.openExternal('https://github.com/sobt-games/neon-route/releases')});
+  ipcMain.handle('open',(e,w)=>{if(w==='folder')shell.openPath(ROOT);else if(w==='readme')shell.openExternal('https://github.com/sobt-games/neon-route#readme');else if(w==='tools')return tools();else if(w==='versions')shell.openPath(VD);else if(w==='browser')shell.openExternal(PAGES);else if(w==='runtime'){const i=info();shell.openExternal(i&&(process.platform==='win32'?i.win:i.linux)||'https://github.com/sobt-games/neon-route/releases')}else if(w==='releases')shell.openExternal('https://github.com/sobt-games/neon-route/releases')});
   ipcMain.handle('remove',(e,v)=>{fs.rmSync(path.join(VD,String(v)),{recursive:true,force:true});return state()});
+  if(MT)return modTest();
   win=new BrowserWindow({width:1100,height:660,minWidth:900,minHeight:560,backgroundColor:'#090414',autoHideMenuBar:true,title:'Neon Route Launcher',icon:path.join(C.dir,'icon.png'),
     webPreferences:{preload:path.join(C.dir,'preload-ui.js'),contextIsolation:true,sandbox:false}});
   win.setMenu(null);win.loadFile(path.join(C.dir,'ui.html'));

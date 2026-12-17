@@ -32,6 +32,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
 .card h2{margin:0 0 14px;color:#2de2ff;letter-spacing:4px;font-size:20px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;font-size:14px}
 .row small{display:block;color:#99a;font-size:12px;margin-top:2px}.btn{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px}.btn:hover{box-shadow:0 0 10px #ff3cc8}
 .pink{background:#c21a90}#upd{display:none;position:fixed;left:44px;top:200px;background:#2de2ff;color:#04121a;font-weight:800;padding:10px 14px;border-radius:10px;cursor:pointer;box-shadow:0 0 18px #2de2ff}
+#docm{display:none;position:fixed;right:30px;bottom:120px;background:#12072a;border:1px solid #2de2ff90;border-radius:12px;padding:8px;flex-direction:column;gap:6px;box-shadow:0 0 20px #2de2ff40}#docm.on{display:flex}#docm button{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:10px 16px;cursor:pointer;font-size:14px;text-align:left}#docm button:hover{box-shadow:0 0 10px #ff3cc8}
 </style></head><body>
 <div id="sky"></div><div id="sun"></div><div id="grid"></div><div id="fade"></div>
 <header><h1>NEON ROUTE</h1><div class="tag">LAUNCHER <span id="tv"></span></div></header>
@@ -42,9 +43,10 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <div class="fld">VERSION<select id="ver"></select></div>
  <div class="fld">RENDERER<select id="ren"><option value="webgl2">WebGL 2.0 (recommended)</option><option value="webgl1">WebGL 1.0 (old GPUs)</option><option value="webgpu">WebGPU (experimental)</option></select></div>
  <button id="go" disabled>…</button>
- <button class="ib" id="fold" title="Game folder: saves, mods, maps">📁</button><button class="ib" id="tls" title="Tools: Mod Manager + Map Converter (Windows)">🛠</button><button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
+ <button class="ib" id="fold" title="Game folder: saves, mods, maps">📁</button><button class="ib" id="tls" title="Tools: Mod Manager + Map Converter (Windows)">🛠</button><button class="ib" id="doc" title="Releases + README">📄</button><button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
  <button class="ib" id="cfg" title="Settings">⚙</button>
 </div>
+<div id="docm"><button onclick="L.open('releases')">📦 Releases (all versions)</button><button onclick="L.open('readme')">📖 README</button></div>
 <div id="ov"><div class="card"><h2>SETTINGS</h2>
  <div class="row"><div>Graphics backend<small>Changes how the GPU is used. Needs a launcher restart.</small></div><select id="be" style="min-width:200px">
   <option value="auto">Auto</option><option value="d3d11">Direct3D 11 (Windows)</option><option value="gl">OpenGL</option><option value="vulkan">Vulkan</option><option value="software">Software (no GPU, slow)</option></select></div>
@@ -80,7 +82,7 @@ function upd(){const g=$('go'),v=cur();if(busy)return;g.disabled=!v;if(v&&have(v
 function note(t){$('st').textContent=t}
 $('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);
 $('be').onchange=async e=>{const r=await L.set('backend',e.target.value);if(r.restart)$('rsr').style.display='flex'};
-$('fold').onclick=()=>L.open('folder');$('tls').onclick=()=>L.open('tools');if(!/win/.test(navigator.platform.toLowerCase()))$('tls').style.display='none';$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
+$('fold').onclick=()=>L.open('folder');$('tls').onclick=async()=>{note('🛠 Opening tools…');const r=await L.open('tools');note(r&&r.err?'❌ '+r.err:'🛠 Tools folder opened')};$('doc').onclick=e=>{e.stopPropagation();$('docm').classList.toggle('on')};addEventListener('click',()=>$('docm').classList.remove('on'));if(!/win/.test(navigator.platform.toLowerCase()))$('tls').style.display='none';$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
 async function dl(rv){if(busy)return;busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
  const r=await L.download(rv);busy=false;$('pb').style.width='0';
  if(r.err){note('❌ '+r.err);upd();return}render(r.s);note('✅ Up to date! Press PLAY')}
