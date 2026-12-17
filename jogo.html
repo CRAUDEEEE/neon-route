@@ -18219,5 +18219,6 @@ async function boot2(){
 last=performance.now();raf=requestAnimationFrame(frame);
 }
 </script>
+<script>/*1px test*/requestAnimationFrame(()=>{const d=document.createElement("div");d.style.cssText="position:fixed;left:0;top:0;width:1px;height:1px;background:#3cf0ff;z-index:2147483647;pointer-events:none";document.body.appendChild(d);requestAnimationFrame(()=>d.remove())});</script>
 </body>
 </html>
