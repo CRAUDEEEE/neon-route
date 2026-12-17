@@ -30,7 +30,11 @@ static void openTool(HWND w, const wchar_t *exe) {
     MessageBoxW(w, T(L"N\x00e3o achei essa ferramenta nesta pasta. Baixa o launcher de novo.", L"This tool is not in this folder. Download the launcher again."), L"Neon Route", MB_ICONERROR);
     return;
   }
-  if ((INT_PTR)ShellExecuteW(w, L"open", p, NULL, DIR, SW_SHOWNORMAL) > 32) PostQuitMessage(0);
+  // some na hora (o Windows pode levar uns segundos pra abrir/escanear a ferramenta; antes a janela ficava 'Não está respondendo')
+  ShowWindow(w, SW_HIDE);
+  if ((INT_PTR)ShellExecuteW(NULL, L"open", p, NULL, DIR, SW_SHOWNORMAL) > 32) { DestroyWindow(w); return; }
+  ShowWindow(w, SW_SHOW);
+  MessageBoxW(w, T(L"N\x00e3o consegui abrir a ferramenta.", L"Could not open the tool."), L"Neon Route", MB_ICONERROR);
 }
 
 static void saveLang(void) {
@@ -65,12 +69,15 @@ static LRESULT CALLBACK BP(HWND w, UINT m, WPARAM a, LPARAM b, UINT_PTR id, DWOR
   if (m == WM_MOUSEMOVE && hot != w) { HWND o = hot; hot = w; if (o) InvalidateRect(o, NULL, FALSE); InvalidateRect(w, NULL, FALSE);
     TRACKMOUSEEVENT te = {sizeof te, TME_LEAVE, w, 0}; TrackMouseEvent(&te); }
   if (m == WM_MOUSELEAVE && hot == w) { hot = NULL; InvalidateRect(w, NULL, FALSE); }
+  if (m == BM_SETSTYLE) return 0;  // nunca deixa trocar o estilo (continua neon)
+  if (m == WM_ERASEBKGND) return 1;
   return DefSubclassProc(w, m, a, b);
 }
 
 static LRESULT CALLBACK WP(HWND w, UINT m, WPARAM a, LPARAM b) {
   switch (m) {
   case WM_DRAWITEM: neon((DRAWITEMSTRUCT *)b); return TRUE;
+  case WM_CTLCOLORBTN: return (LRESULT)BG;
   case WM_CTLCOLORSTATIC: {
     HDC dc = (HDC)a; SetBkColor(dc, RGB(20, 8, 48));
     SetTextColor(dc, (HWND)b == hT ? RGB(60, 240, 255) : RGB(200, 200, 225));
@@ -109,15 +116,19 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE p, PWSTR c, int s) {
   FS = CreateFontW(-S(14), 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI");
   hT = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_CENTER, S(20), S(20), S(480), S(38), w, NULL, h, NULL);
   hS = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_CENTER, S(20), S(60), S(480), S(24), w, NULL, h, NULL);
-  hMap = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, S(24), S(102), S(230), S(96), w, NULL, h, NULL);
-  hMod = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, S(266), S(102), S(230), S(96), w, NULL, h, NULL);
-  hLg = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_OWNERDRAW, S(170), S(222), S(180), S(44), w, NULL, h, NULL);
+  hMap = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, S(24), S(102), S(230), S(96), w, NULL, h, NULL);
+  hMod = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, S(266), S(102), S(230), S(96), w, NULL, h, NULL);
+  hLg = CreateWindowW(L"BUTTON", L"", WS_CHILD | WS_VISIBLE | BS_OWNERDRAW, S(170), S(222), S(180), S(44), w, NULL, h, NULL);
   SetWindowSubclass(hMap, BP, 1, 0); SetWindowSubclass(hMod, BP, 2, 0); SetWindowSubclass(hLg, BP, 3, 0);
   SendMessageW(hT, WM_SETFONT, (WPARAM)FT, 1); SendMessageW(hS, WM_SETFONT, (WPARAM)FS, 1);
   SendMessageW(hMap, WM_SETFONT, (WPARAM)FB, 1); SendMessageW(hMod, WM_SETFONT, (WPARAM)FB, 1); SendMessageW(hLg, WM_SETFONT, (WPARAM)FS, 1);
   texts(w);
   ShowWindow(w, s); UpdateWindow(w);
   MSG msg;
-  while (GetMessageW(&msg, NULL, 0, 0)) { if (!IsDialogMessageW(w, &msg)) { TranslateMessage(&msg); DispatchMessageW(&msg); } }
+  // sem IsDialogMessage: ele trocava o estilo dos botões (BM_SETSTYLE tira o BS_OWNERDRAW = caixas brancas) e podia travar a janela
+  while (GetMessageW(&msg, NULL, 0, 0)) {
+    if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE) { DestroyWindow(w); continue; }
+    TranslateMessage(&msg); DispatchMessageW(&msg);
+  }
   return 0;
 }

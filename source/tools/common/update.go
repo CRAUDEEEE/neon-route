@@ -19,7 +19,7 @@ import (
 	webview2 "github.com/jchv/go-webview2"
 )
 
-const toolV = "3.4"
+const toolV = "3.5"
 const updURL = "https://sobt-games.github.io/neon-route/ferramentas/"
 const updURL2 = "https://craudeeee.github.io/neon-route/ferramentas/"
 
