@@ -92,7 +92,7 @@ module.exports=function(C){
   function play(v){const f=path.join(VD,String(v),'game.html');if(!fs.existsSync(f))throw new Error('Version not downloaded');
     if(game&&!game.isDestroyed()){game.focus();return}
     game=new BrowserWindow({width:1280,height:720,show:false,backgroundColor:'#000',autoHideMenuBar:true,title:'Neon Route',icon:path.join(C.dir,'icon.png'),
-      webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer,'--rn-d='+ROOT,'--rn-h='+HID,'--rn-v='+C.v].concat(VAN?['--rn-vanilla=1']:[]),sandbox:false,contextIsolation:false,backgroundThrottling:false}});
+      webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer,'--rn-d='+ROOT,'--rn-h='+HID,'--rn-v='+C.v,'--rn-ait='+(S.aiTest?1:0)].concat(VAN?['--rn-vanilla=1']:[]),sandbox:false,contextIsolation:false,backgroundThrottling:false}});
     // minimized = frozen: no audio, no rendering, ~0 CPU/GPU (the game's own pause), back on restore
     const zz=on=>{try{if(!game||game.isDestroyed())return;game.webContents.setAudioMuted(on);game.webContents.setBackgroundThrottling(on);game.webContents.executeJavaScript(on?'try{sysPause()}catch(e){}':'try{sysResume()}catch(e){}',true).catch(()=>{})}catch(e){}};
     game.on('minimize',()=>zz(true));game.on('restore',()=>zz(false));game.on('hide',()=>zz(true));
@@ -144,6 +144,24 @@ module.exports=function(C){
   ipcMain.handle('restart',()=>{app.relaunch();app.exit(0)});
   ipcMain.handle('open',(e,w)=>{if(w==='folder')shell.openPath(ROOT);else if(w==='readme')shell.openExternal('https://github.com/sobt-games/neon-route#readme');else if(w==='tools')return tools();else if(w==='versions')shell.openPath(VD);else if(w==='browser')shell.openExternal(PAGES);else if(w==='runtime'){const i=info();shell.openExternal(i&&(process.platform==='win32'?i.win:i.linux)||'https://github.com/sobt-games/neon-route/releases')}else if(w==='releases')shell.openExternal('https://github.com/sobt-games/neon-route/releases')});
   // 🧹 Clean: delete every downloaded game version except the newest (saves, mods and maps are not touched)
+  // 🤖 Local AIs: catálogo em Pages ai/ais.json, arquivos vão pra <pasta do jogo>/local ais (runtime + models). Tudo grátis e offline depois de baixar.
+  const AID=path.join(ROOT,'local ais');let aiCat=null,aiBusy=false;
+  async function aiCatalog(){if(aiCat)return aiCat;const r=await net.fetch(PAGES+'ai/ais.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return aiCat=await r.json()}
+  const aiHas=f=>{try{return fs.statSync(path.join(AID,f.f)).size===f.size}catch(e){return false}};
+  async function aiState(){let c;try{c=await aiCatalog()}catch(e){return{err:String(e.message||e),models:[]}}
+    return{busy:aiBusy,dir:AID,test:!!S.aiTest,models:c.models.map(m=>({id:m.id,name:m.name,role:m.role,license:m.license,def:m.def,size:m.files.reduce((a,f)=>a+f.size,0),inst:m.files.every(aiHas)})),runtime:c.runtime.every(aiHas)}}
+  async function aiFile(f,url,cb){const dst=path.join(AID,f.f),tmp=dst+'.part';fs.mkdirSync(path.dirname(dst),{recursive:true});
+    for(let t=0;;t++){try{const r=await net.fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const w=fs.createWriteStream(tmp),rd=r.body.getReader();
+      for(;;){const {done,value}=await rd.read();if(done)break;cb(value.length);if(!w.write(Buffer.from(value)))await new Promise(o=>w.once('drain',o))}
+      await new Promise((o,x)=>{w.end(o);w.on('error',x)});if(fs.statSync(tmp).size!==f.size)throw new Error('size');fs.renameSync(tmp,dst);return}
+     catch(e){try{fs.rmSync(tmp,{force:true})}catch(_){}if(t>=2)throw e;await new Promise(o=>setTimeout(o,1500))}}}
+  ipcMain.handle('aiState',()=>aiState());
+  ipcMain.handle('aiDownload',async(e,ids)=>{if(aiBusy)return aiState();aiBusy=true;try{const c=await aiCatalog();
+    const L=c.runtime.map(f=>({f,url:PAGES+f.url})).concat(...c.models.filter(m=>ids.includes(m.id)).map(m=>m.files.map(f=>({f,url:f.url})))).filter(x=>!aiHas(x.f));
+    const tot=L.reduce((a,x)=>a+x.f.size,0)||1;let got=0,last=0;
+    for(const x of L)await aiFile(x.f,x.url,n=>{got+=n;const now=Date.now();if(now-last>120&&win){last=now;win.webContents.send('aiprog',{got,tot,file:x.f.f})}});
+    if(win)win.webContents.send('aiprog',{got:tot,tot,done:1})}finally{aiBusy=false}return aiState()});
+  ipcMain.handle('aiRemove',async(e,id)=>{const c=await aiCatalog();const m=c.models.find(o=>o.id===id);if(m)for(const f of m.files)try{fs.rmSync(path.join(AID,f.f),{force:true})}catch(_){}return aiState()});
   ipcMain.handle('clean',()=>{const all=installed();const keep=(latest&&all.find(o=>o.v===String(latest.v)))||all.filter(o=>!/^r/.test(o.v))[0]||all[0];let n=0,b=0;
     for(const o of all){if(keep&&o.v===keep.v)continue;b+=o.size||0;try{fs.rmSync(path.join(VD,o.v),{recursive:true,force:true});n++}catch(e){}}
     try{fs.rmSync(path.join(UD,'modtest'),{recursive:true,force:true})}catch(e){}return{n,mb:Math.round(b/1048576),s:state()}});

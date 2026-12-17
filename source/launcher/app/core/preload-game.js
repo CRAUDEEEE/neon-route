@@ -28,6 +28,12 @@ if(ROOT){
   try{fs.mkdirSync(ROOT,{recursive:true})}catch(e){}
   const IR=require('electron').ipcRenderer;
   window.RNDesk={upd:{state:()=>IR.invoke('bgState'),install:()=>IR.invoke('bgInstall')},v:LVER||'',dir:ROOT,root:()=>new DH(ROOT,true),open:()=>{try{require('electron').shell.openPath(ROOT)}catch(e){}}};
+  // IA local (aba Local AIs do launcher): arquivos em <pasta do jogo>/local ais. Só existe se o runtime foi baixado.
+  {const AD=path.join(ROOT,'local ais'),P=p=>path.join(AD,...String(p).split('/').filter(x=>x&&x!=='..')),U=new Map(),AIT=arg('--rn-ait=')==='1';
+   if(fs.existsSync(path.join(AD,'runtime','rnai.js')))window.RNDesk.ai={dir:AD,test:()=>AIT,has:p=>fs.existsSync(P(p)),
+    read:p=>{try{const b=fs.readFileSync(P(p));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}catch(e){return null}},
+    text:p=>{try{return fs.readFileSync(P(p),'utf8')}catch(e){return ''}},write:(p,t)=>{fs.mkdirSync(path.dirname(P(p)),{recursive:true});fs.writeFileSync(P(p),t)},
+    url:p=>{if(U.has(p))return U.get(p);const u=URL.createObjectURL(new Blob([fs.readFileSync(P(p))],{type:/\.wasm$/.test(p)?'application/wasm':'text/javascript'}));U.set(p,u);return u}}}
   window.showDirectoryPicker=async()=>new DH(ROOT,true);
 }
 // "debug" mod test: no video (offscreen 160x90), no traffic/NPCs unless the mod uses them, game time runs as fast as the CPU can, input 10000x faster than a human

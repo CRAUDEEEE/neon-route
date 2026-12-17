@@ -1244,10 +1244,13 @@ function enAct(l){const n=enNums(l)[0];
  return null}
 // ALGORITMO 2 (reforçado): só roda nas linhas que o algoritmo 1 não entendeu. Limpa enrolação, traduz PT->EN, e monta frases que o 1 entende
 // a partir de palavras-chave soltas (quem + o quê + quando). Mais solto: pode errar, mas tenta.
-function enRe(raw){let l=' '+String(raw).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[!?¡¿]+/g,' ').replace(/\s+/g,' ')+' ';
- const PT=[[/ quando (eu )?(aperto|apertar|clicar|clico|pressionar) (a |na |o )?(tecla |botao )?/g,' when i press '],[/ (o|a|os|as) (kaique|kaik|kaic)\b/g,' kaique'],[/ (se )?(transforma(r|m)?|vira(r|m)?|virando|fica(r|m)?) (em |num |numa |um |uma )?/g,' turns into '],[/ (deixa|faz|faca|fazer)( o| a)? /g,' make '],[/ eu /g,' i '],[/ (meu|minha|me) /g,' my '],[/ (todos os |os )?carros /g,' cars '],[/ carro /g,' car '],[/ (moto|motinha) /g,' motorcycle '],[/ gatos? /g,' cat '],[/ (cachorro|cao|cachorrinho) /g,' dog '],[/ ursos? /g,' bear '],[/ porcos? /g,' pig '],[/ sapos? /g,' frog '],[/ raposa /g,' fox '],[/ coelhos? /g,' rabbit '],[/ robos? /g,' robot '],[/ fantasmas? /g,' ghost '],[/ (gigante|grandao|enorme) /g,' giant '],[/ (pequeno|pequenininho|minusculo|formiga) /g,' tiny '],[/ vermelhos? /g,' red '],[/ azul /g,' blue '],[/ verdes? /g,' green '],[/ amarelos? /g,' yellow '],[/ rosas? /g,' pink '],[/ roxos? /g,' purple '],[/ laranjas? /g,' orange '],[/ pretos? /g,' black '],[/ brancos? /g,' white '],[/ dourados? /g,' gold '],[/ (foto|fotos|imagem) de perfil /g,' profile picture '],[/ (de )?(dinheiro|grana|reais|real) /g,' money '],[/ quando (eu )?(aperto|apertar|clicar|clico) (a |na )?(tecla )?/g,' when i press '],[/ a cada /g,' every '],[/ segundos? /g,' seconds '],[/ minutos? /g,' minutes '],[/ (policia|policial|pm) /g,' police '],[/ estrelas? /g,' stars '],[/ (gasolina|combustivel) infinit[ao] /g,' infinite fuel '],[/ chuva de carros /g,' car rain '],[/ (pra |para )?casa /g,' home '],[/ me da /g,' give me '],[/ ganha(r)? /g,' give me '],[/ por hora /g,' '],[/ kmh /g,' km/h ']];
+function enRe(raw){const l=enPT(raw);return enRe2(raw,l)}
+function enPT(raw){let l=' '+String(raw).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[!?¡¿]+/g,' ').replace(/\s+/g,' ')+' ';
+ const PT=[[/ quando (eu )?(aperto|apertar|clicar|clico|pressionar) (a |na |o )?(tecla |botao )?/g,' when i press '],[/ (o|a|os|as) (kaique|kaik|kaic)\b/g,' kaique'],[/ (se )?(transforma(r|m)?|transforme(m)?|transformo|vir(a|ar|am|e|em|o)|virando|fic(a|ar|am|o|ou)|fiqu(e|em)) (em |num |numa |um |uma )?/g,' turns into '],[/ (deixa|faz|faca|fazer)( o| a)? /g,' make '],[/ eu /g,' i '],[/ (meu|minha|me) /g,' my '],[/ (todos os |os )?carros /g,' cars '],[/ carro /g,' car '],[/ (moto|motinha) /g,' motorcycle '],[/ gatos? /g,' cat '],[/ (cachorro|cao|cachorrinho) /g,' dog '],[/ ursos? /g,' bear '],[/ porcos? /g,' pig '],[/ sapos? /g,' frog '],[/ raposa /g,' fox '],[/ coelhos? /g,' rabbit '],[/ robos? /g,' robot '],[/ fantasmas? /g,' ghost '],[/ (gigante|grandao|enorme) /g,' giant '],[/ (pequeno|pequenininho|minusculo|formiga) /g,' tiny '],[/ vermelhos? /g,' red '],[/ azul /g,' blue '],[/ verdes? /g,' green '],[/ amarelos? /g,' yellow '],[/ rosas? /g,' pink '],[/ roxos? /g,' purple '],[/ laranjas? /g,' orange '],[/ pretos? /g,' black '],[/ brancos? /g,' white '],[/ dourados? /g,' gold '],[/ (foto|fotos|imagem) de perfil /g,' profile picture '],[/ (de )?(dinheiro|grana|reais|real) /g,' money '],[/ quando (eu )?(aperto|apertar|clicar|clico) (a |na )?(tecla )?/g,' when i press '],[/ a cada /g,' every '],[/ segundos? /g,' seconds '],[/ minutos? /g,' minutes '],[/ (policia|policial|pm) /g,' police '],[/ estrelas? /g,' stars '],[/ (gasolina|combustivel) infinit[ao] /g,' infinite fuel '],[/ chuva de carros /g,' car rain '],[/ (pra |para )?casa /g,' home '],[/ me da /g,' give me '],[/ ganha(r)? /g,' give me '],[/ por hora /g,' '],[/ kmh /g,' km/h '],[/ cavalos? /g,' horse '],[/ dragaos? /g,' dragon '],[/ tubaraos? /g,' shark '],[/ macacos? /g,' monkey '],[/ leaos? /g,' lion '],[/ tigres? /g,' tiger '],[/ vacas? /g,' cow '],[/ unicornios? /g,' unicorn '],[/ palhacos? /g,' clown '],[/ caveiras? /g,' skull '],[/ diabos? /g,' devil '],[/ diabinhos? /g,' devil '],[/ anjos? /g,' angel '],[/ reis? /g,' king '],[/ rainhas? /g,' queen '],[/ hamburguers? /g,' burger '],[/ fogos? /g,' fire '],[/ estrelas? /g,' star '],[/ coracaos? /g,' heart '],[/ coroas? /g,' crown '],[/ luas? /g,' moon '],[/ sols? /g,' sun '],[/ arco-iriss? /g,' rainbow '],[/ flors? /g,' flower '],[/ arvores? /g,' tree '],[/ bolas? /g,' ball '],[/ patos? /g,' duck '],[/ galinhas? /g,' chicken '],[/ frangos? /g,' chicken '],[/ pinguims? /g,' penguin '],[/ cobras? /g,' snake '],[/ foguetes? /g,' rocket '],[/ aviaos? /g,' plane '],[/ caminhaos? /g,' truck '],[/ onibuss? /g,' bus '],[/ alienigenas? /g,' alien '],[/ ets? /g,' alien '],[/ ninjas? /g,' ninja '],[/ policias? /g,' police '],[/ viaturas? /g,' police '],[/ urso pandas? /g,' panda '],[/ robozinhos? /g,' robot '],[/ (pular|pulo|pula) (muito |bem )?(alto|alt[aã]o)|super ?pulo /g,' super jump '],[/ (foto|fotos|imagem|avatar)( de perfil| do perfil)? /g,' profile picture ']];
  for(const[a,b]of PT)l=l.replace(a,b);
  l=l.replace(/ (please|pls|plz|por favor|pfv|pf) /g,' ').replace(/^ ?(i want( it)?( to| that)?|i wish|i'd like( to)?|can you|could you|make it so( that)?|so that|lets|let's|eu quero( que)?|quero( que)?|it would be cool if|a mod (that|where)|mod (that|where)|when the game starts,?|faz (com )?que|coloca( que)?) /,' ').replace(/ (pls|please|por favor|ok|tbm|tambem) $/,' ').replace(/\s+/g,' ').trim();
+ return l}
+function enRe2(raw,l){
  const out=[];const add=x=>{x=x&&x.replace(/\s+/g,' ').trim();if(x&&x!==String(raw).toLowerCase().trim()&&!out.includes(x))out.push(x)};
  // palavras-chave soltas
  const KB=(typeof window!=='undefined'&&window.__rnKB)||{};let S=null;
@@ -1267,7 +1270,7 @@ function enRe(raw){let l=' '+String(raw).toLowerCase().normalize('NFD').replace(
  add(l);
  if(/money|cash|rich/.test(l)&&!K&&!E){const n=(l.match(/\d[\d.,]*/)||[])[0];add('every 10 seconds give me '+(n||1000)+' money')}
  return out.slice(0,4)}
-function enMod(txt,name){const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new Set();let car=null,fuel=false,ghostCar=false;
+function enMod(txt,name,OPT){OPT=OPT||{};const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new Set();let car=null,fuel=false,ghostCar=false;
  const lines=txt.split(/\r?\n|;|\.(?!\d)/).map(s=>s.trim()).filter(s=>s&&!/^(#|\/\/)/.test(s)),L0=lines.slice(),RW=new Map(),a2=[],RF=new Set();
  for(const raw of lines){const l=raw.toLowerCase().replace(/\s+/g,' ');let ok=false;const ns=enNums(l),n=ns[0];
   // foto de perfil: "kaique turns into a car in whatcraude profile pictures", "kaique's profile picture is a car", "change kaique's pfp to a cat"
@@ -1323,7 +1326,7 @@ function enMod(txt,name){const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new S
    tick.push('if(Math.random()<dt*6&&'+v+'.length<'+Math.min(400,n||80)+'){const p=rn.pos(),o=rn.'+(ball?'bola':'cubo')+'(p.x+(Math.random()-.5)*30,25,p.z+(Math.random()-.5)*30,[0xff3ec8,0x3cf0ff,0x7dff5c,0xffd23f][Math.random()*4|0],'+(ball?'.4+Math.random()*.8':'.5+Math.random()')+');o.userData.v=0;'+v+'.push(o)}for(const o of '+v+'){if(o.position.y>.6){o.userData.v-=20*dt;o.position.y=Math.max(.6,o.position.y+o.userData.v*dt)}o.rotation.y+=dt}');ok=true}
   if(!ok&&/teleport (me )?home|go home|send me home/.test(l)){setup.push('rn.casa();');ok=true}
   if(!ok){const q=l.match(/(?:say|show|message|text|write)[^"“']*["“'](.+?)["”']/i);if(q){setup.push('rn.msg('+JSON.stringify(raw.match(/["“'](.+?)["”']/)[1])+');');ok=true}}
-  if(!ok){const o=RW.get(raw);if(o)RF.add(raw);const src=o?o.src:raw,c=o?o.left:enRe(raw);if(c.length){const nx=c[0];RW.set(nx,{src,left:c.slice(1)});lines.splice(lines.indexOf(raw,0)+1,0,nx);continue}bad.push(src)}}
+  if(!ok){const o=RW.get(raw);if(o)RF.add(raw);const src=o?o.src:raw,c=o?o.left:(OPT.no2?[]:enRe(raw));if(c.length){const nx=c[0];RW.set(nx,{src,left:c.slice(1)});lines.splice(lines.indexOf(raw,0)+1,0,nx);continue}bad.push(src)}}
  for(const[k,o]of RW)if(!RF.has(k))a2.push(o.src+'  →  '+k);
  if(fx.size){setup.push("rn.poder('"+[...fx].join('')+"');");stops.push("rn.poder('');")}
  let js='// MOD DEFINITIVO gerado de "'+name+'.txt" (permanent mods). Edita o .txt, não este arquivo: ele é refeito sozinho.\n'+L0.map(l=>'//   '+l).join('\n')+'\n'+(a2.length?'// ALGORITMO 2 entendeu assim:\n'+a2.map(l=>'//   '+l).join('\n')+'\n':'');
@@ -1334,6 +1337,76 @@ function enMod(txt,name){const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new S
  if(bad.length)js+='// NÃO ENTENDI:\n'+bad.map(b=>'//   '+b).join('\n')+'\nrn.msg('+JSON.stringify('⚠️ '+name+': não entendi '+bad.length+' linha(s), olha o .js')+');\n';
  js+='rn.msg('+JSON.stringify('🧩 '+name+' ligado')+');\n';return{js,bad:bad.length,ok:L0.length-bad.length,a2:a2.length,badL:bad}}
 window.__enMod=enMod;
+// ===== IA LOCAL (aba "Local AIs" do launcher). Ordem pedida pelo dono:
+// alg 1 + 2 sozinhos -> se falhar: ALGORITMO 3 (acha no log o que é compatível com a ordem) -> E5 (tradutor/corretor: escolhe a frase do log)
+// -> alg 1 -> (teste do Qwen, se ligado nas settings do launcher) -> alg 2 -> Qwen escreve o código -> (teste do Qwen)
+const RNV=(()=>{const AN=['bear','panda','cat','dog','pig','frog','fox','rabbit','robot'],CO=['red','blue','green','yellow','pink','purple','orange','black','white','gold','cyan','gray','brown'],
+ EM=['car','motorcycle','truck','bus','police','taxi','rocket','plane','cat','dog','bear','panda','pig','frog','fox','rabbit','monkey','lion','tiger','cow','horse','unicorn','dragon','shark','robot','ghost','alien','clown','skull','poop','devil','angel','cowboy','king','queen','ninja','pizza','burger','banana','fire','star','heart','money','crown','sun','moon','rainbow','flower','tree','ball','duck','chicken','penguin','snake'],
+ ACT=['give me N money','teleport home','make me giant','make me tiny','no police','5 stars','boost','stop the car','normal','jump forward N meters','car rain','falling cubes','say "T"'],
+ FX=['disco','mirror','drunk','chaos','car rain','falling cubes','falling balls','infinite fuel','fire trail','lightning','super jump','teleport home','every 1 seconds no police','every 10 seconds give me N money','cars go N km/h','i run at N km/h','say "T"'];
+ const P=[];const add=(t,c)=>P.push({t,c});
+ for(const w of['W','i'])for(const a of AN)add(w==='i'?'i am a '+a:'W is a '+a,'animal');
+ for(const e of EM)add("W's profile picture is a "+e,'profile picture');
+ for(const c of CO)add('W is '+c,'color');add('cars are COLOR','color');
+ add('make W giant','size');add('make W tiny','size');add('W goes N km/h','speed');
+ for(const f of FX)add(f,'effect');for(const a of ACT){add('when i press K '+a,'key');add('every N seconds '+a,'timer')}
+ const API='rn.msg(t) rn.pos()->{x,z,yaw} rn.tp(x,z) rn.casa() rn.grana(n) rn.estrelas(n) rn.velocidade(kmh) rn.carro() rn.carros() rn.cmd(name,arg) name gigante|formiga|normal|disco|espelho|bebado|caos|chuva rn.tick(dt=>{}) rn.tecla(k,fn) rn.aoParar(fn) rn.cubo(x,y,z,cor,tam) rn.bola(x,y,z,cor,tam) rn.tirar(o) rn.bicho(who,animal) rn.achar(name) rn.virar(list,animal) rn.pintar(list,0xRRGGBB) rn.tamanho(list,n) rn.velocidadeDe(list,kmh) rn.foto(who,emoji) rn.codigo(num,fn,desc)';
+ const words=new Set();for(const p of P)for(const w of p.t.toLowerCase().match(/[a-z]+/g)||[])if(w.length>2&&!/^(the|and|make|every|when|press|seconds|give|picture|profile)$/.test(w))words.add(w);
+ return{P,AN,CO,EM,API,words:[...words],log:()=>'NEON ROUTE - what the mod algorithms understand (W = kaique, i, or anything in the game; N = number; K = key; T = text)\r\n\r\n'+P.map(p=>'['+p.c+'] '+p.t).join('\r\n')+'\r\n\r\nJS API (mods run as new Function("rn",code)):\r\n'+API.replace(/ rn\./g,'\r\nrn.')+'\r\n'}})();
+// ALGORITMO 3: o que do log é compatível com a ordem (só isso vai pras IAs). Nada compatível = 0 pras IAs.
+function enAlg3(line,map){let l=enPT(line);if(map)for(const k in map)l=l.replace(new RegExp('\\b'+k+'\\b','g'),map[k]);
+ const ST=/^(kaique|turns?|into|becomes?|make|profile|pictures?|photos?|pfps?|avatars?|icons?|every|seconds?|minutes?|press|when|key|give|the|and|for|with|that|this|you|want|are|is|am|my|me|i|all|cars?|goes?|go|at|km|mph|nas|nos|das|dos|que|uma|para|pra|com|muito|bem|quero|mais|todo|todos|sempre|vez|vezes)$/;
+ const tk=l.match(/[a-z]+/g)||[],known=[],unk=[];for(const t of tk){if(ST.test(t))continue;let hit=RNV.words.includes(t)?t:null;if(!hit&&t.length>4)hit=RNV.words.find(w=>Math.abs(w.length-t.length)<2&&enLev(w,t)<=1)||null;if(hit)known.push(hit);else if(t.length>2)unk.push(t)}
+ const cat=new Set();if(/\b(profile|pictures?|photos?|pfps?|avatars?|icons?)\b/.test(l))cat.add('profile picture');if(/\b(giant|huge|big|tiny|small)\b/.test(l))cat.add('size');if(/\b(km|mph|speed)\b/.test(l))cat.add('speed');if(/\b(press|key)\b/.test(l))cat.add('key');if(/\bevery\b/.test(l))cat.add('timer');
+ const who=/\bkaique\b/.test(l)?'kaique':/\b(i|me|my|myself)\b/.test(l)?'me':/\b(cars|vehicles|traffic)\b/.test(l)?'cars':'kaique',N=(l.match(/\d[\d.,]*/)||[])[0]||'1000',K=(l.match(/\b(?:press|key|tecla) ([a-z0-9])\b/)||[])[1]||'k',T=(String(line).match(/["“'](.+?)["”']/)||[])[1]||'hi';
+ const fill=t=>t.replace(/\bW\b/g,who==='me'?'i':who).replace(/^i is /,'i am ').replace(/^make i /,'make me ').replace(/^i's /,'my ').replace(/^cars is /,'cars are ').replace(/^cars's /,"kaique's ").replace(/\bN\b/g,N).replace(/\bK\b/,K).replace(/"T"/,JSON.stringify(T)).replace(/COLOR/,'red');
+ const hasW=p=>known.some(w=>new RegExp('\\b'+w+'\\b').test(p.t.toLowerCase()));
+ const cats=[...cat].filter(c=>c!=='key'&&c!=='timer'),inCat=p=>cats.includes(p.c)||((cat.has('key')&&p.c==='key')||(cat.has('timer')&&p.c==='timer'));
+ let P=RNV.P.filter(p=>(p.c!=='profile picture'||cat.has('profile picture'))&&(known.length?hasW(p)&&(!cat.size||inCat(p)||!RNV.P.some(q=>hasW(q)&&inCat(q))):cats.length&&inCat(p)));
+ const cand=P.map(p=>({t:fill(p.t),c:p.c}));
+ return{l,known,unk,cat:[...cat],cand}}
+const AIS={cache:null,q:null,vec:new Map()};
+async function aiIO(){const D=window.RNDesk&&window.RNDesk.ai;if(!D||!D.has('runtime/rnai.js'))return null;if(!window.RNAI){const u=D.url('runtime/rnai.js');await new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+ if(!AIS.cache)try{AIS.cache=JSON.parse(D.text('cache.json')||'{}')}catch(e){AIS.cache={}}try{D.write('what-the-algorithms-understand.txt',RNV.log())}catch(e){}
+ await window.RNAI.init({read:async p=>D.read(p),url:async p=>D.url(p)});return D}
+async function aiVec(ts){const need=ts.filter(t=>!AIS.vec.has(t));for(let i=0;i<need.length;i+=32){const v=await window.RNAI.embed(need.slice(i,i+32));need.slice(i,i+32).forEach((t,j)=>AIS.vec.set(t,v[j]))}return ts.map(t=>AIS.vec.get(t))}
+const aiDot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+const AI_SYS='This is for a video game. The player will never read your answer, so use as few tokens as possible: no greetings, no explanations, no markdown. ';
+async function aiQwenOK(D,order,what){if(!D.has('models/'+(window.RNAI_QW||'onnx-community/Qwen2.5-Coder-0.5B-Instruct')+'/config.json'))return null;
+ const a=await window.RNAI.chat([{role:'system',content:AI_SYS+'Answer only y or n.'},{role:'user',content:'Order: '+order+'\n'+what+'\nDoes it do the order? y or n'}],2);return /^\s*y/i.test(a)}
+// uma linha que o 1 e o 2 não entenderam
+async function aiLine(D,line,test){const ck=line.trim().toLowerCase();if(AIS.cache[ck])return AIS.cache[ck];
+ let A=enAlg3(line);
+ // E5 tradutor de palavra: palavra que o algoritmo não conhece -> palavra do log mais parecida (só se ganhar com folga)
+ if(A.unk.length){const W=RNV.words,vw=await aiVec(W),vu=await aiVec(A.unk),map={};A.unk.forEach((u,i)=>{const sc=vw.map(v=>aiDot(v,vu[i]));const o=sc.map((s,j)=>[s,j]).sort((a,b)=>b[0]-a[0]);if(o[0][0]>=.88&&o[0][0]-o[1][0]>=.01)map[u]=W[o[0][1]]});if(Object.keys(map).length)A=enAlg3(line,map);A.map=map}
+ if(!A.known.length&&!A.cat.length)return AIS.cache[ck]={how:'none'};/* algoritmo 3: nada do log combina = 0 pras IAs */
+ // E5 corretor: escolhe a frase do log mais parecida com a ordem
+ const [vl]=await aiVec([A.l]),vc=A.cand.length?await aiVec(A.cand.map(c=>c.t)):[];const best=A.cand.map((c,i)=>[aiDot(vl,vc[i]),c.t]).sort((a,b)=>b[0]-a[0]).slice(0,3);
+ for(const[sc,ph]of best){if(sc<.8)break;const r1=enMod(ph,'x',{no2:true});if(r1.ok){if(test){const q=await aiQwenOK(D,line,'Means: '+ph);if(q===null)return{how:'needqwen',ph};if(!q)continue}return AIS.cache[ck]={how:'e5',ph,sc:+sc.toFixed(3)}}
+  const r2=enMod(ph,'x');if(r2.ok)return AIS.cache[ck]={how:'e5+2',ph,sc:+sc.toFixed(3)}}
+ // Qwen escreve o código (só com a parte compatível do log)
+ const QW=window.RNAI_QW||'onnx-community/Qwen2.5-Coder-0.5B-Instruct';if(!D.has('models/'+QW+'/config.json'))return{how:'none'};
+ const ctx=(A.cand.length?A.cand:RNV.P.filter(p=>A.cat.includes(p.c)).map(p=>({t:p.t}))).slice(0,12).map(c=>c.t).join('; ')||'kaique is a bear; make me giant';
+ let code=await window.RNAI.chat([{role:'system',content:AI_SYS+'Output only JavaScript. If you cannot, output ".". The code runs as new Function("rn",code). API: '+RNV.API},{role:'user',content:'Similar orders the game knows: '+ctx+'\nWrite code for: '+A.l}],160);
+ console.log('IA qwen:',String(code).slice(0,400));code=String(code).replace(/^[\s\S]*?```(?:javascript|js)?\s*([\s\S]*?)```[\s\S]*$/,'$1').trim();
+ try{new Function('rn',code)}catch(e){code=''}if(!code||code==='.'||!/\brn\./.test(code)){/* às vezes o Qwen devolve a ordem em inglês em vez de código: manda pro algoritmo 1 + 2 */const ph=String(code||'').split('\n')[0].trim();if(ph.length>3&&ph.length<120&&enMod(ph,'x').ok)return AIS.cache[ck]={how:'e5+2',ph,sc:0};return AIS.cache[ck]={how:'none'}}
+ if(test){const q=await aiQwenOK(D,line,'Code: '+code);console.log('IA teste:',q);if(q===false)return AIS.cache[ck]={how:'none'}}
+ return AIS.cache[ck]={how:'qwen',code}}
+// mod inteiro: só mexe nas linhas que o 1 e o 2 não entenderam
+async function aiFixMod(src,nm,r0){const D=await aiIO().catch(e=>null);if(!D||!r0.badL||!r0.badL.length)return r0;const test=!!(D.test&&D.test());
+ const lines=src.split(/\r?\n/),rep=new Map(),codes=[],notes=[];let need=0;
+ for(const b of r0.badL){let a;try{a=await aiLine(D,b,test)}catch(e){console.error('IA',e);continue}
+  if(a.how==='e5'||a.how==='e5+2'){rep.set(b,a.ph);notes.push(b+'  →  '+a.ph+' (E5 '+a.sc+')')}else if(a.how==='qwen'){codes.push('// Qwen: '+b+'\ntry{\n'+a.code+'\n}catch(e){rn.msg("🤖 "+e.message)}');notes.push(b+'  →  código do Qwen')}else if(a.how==='needqwen')need++}
+ try{D.write('cache.json',JSON.stringify(AIS.cache))}catch(e){}
+ if(need)aiPopup(nm);if(!rep.size&&!codes.length)return r0;
+ let txt=src;for(const[b,ph]of rep)txt=txt.split(b).join(ph);const r=enMod(txt,nm);
+ let js=r.js.replace(/\nrn\.msg\("⚠️[^\n]*\n/,'\n');js='// 🤖 IA LOCAL (E5 + Qwen) entendeu assim (pode ter bug):\n'+notes.map(n=>'//   '+n).join('\n')+'\n'+js;
+ if(codes.length)js=js.replace(/(rn\.msg\("🧩[^\n]*\n)$/,codes.join('\n')+'\n$1');return{js,ok:r.ok+codes.length,bad:Math.max(0,r.bad-codes.length),a2:r.a2,ai:notes.length}}
+function aiPopup(nm){const EN=(window.RN_LANG||localStorage.getItem('rotaNeon.lang'))==='en';const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0009;font:15px system-ui;color:#fff';
+ d.innerHTML='<div style="background:#160c2a;border:2px solid #ff3ec8;border-radius:14px;padding:18px 22px;max-width:420px;box-shadow:0 0 24px #ff3ec8"><b>🤖 '+(EN?'AI needed for mod "':'IA necessária pro mod "')+String(nm).replace(/</g,'')+'"</b><p>'+(EN?'To use this mod, open the launcher → Local AIs, select Qwen, click Download selected AI and install.':'Pra usar esse mod, abre o launcher → Local AIs, marca o Qwen, clica em Download selected AI e instala.')+'</p><button style="background:#ff3ec8;border:0;border-radius:8px;padding:8px 18px;color:#fff;font-weight:700;cursor:pointer">OK</button></div>';
+ d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
+window.__rnAI={fixMod:aiFixMod,alg3:enAlg3,vocab:RNV};
+
 let mdKeys=new Map();// 🧠 base de conhecimento do algoritmo: aprende nomes pelo que eles fazem no jogo (contato = WhatCraude/contatos, npc = responde a ações)
 const KB=(()=>{try{return JSON.parse(localStorage.getItem('rotaNeon.kb')||'{}')}catch(e){return{}}})();let kbT=0;
 window.__rnLearn=(name,kind,trait)=>{const k=String(name||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/^@/,'').replace(/[_.]/g,' ').replace(/\s*\(.*\)$/,'').trim();if(!k)return;const e=KB[k]||(KB[k]={name:String(name),kinds:{},traits:{},first:Date.now(),n:0});e.kinds[kind]=1;if(trait)e.traits[trait]=(e.traits[trait]||0)+1;e.last=Date.now();e.n++;clearTimeout(kbT);kbT=setTimeout(()=>{try{localStorage.setItem('rotaNeon.kb',JSON.stringify(KB))}catch(e){}},1500)};
@@ -1380,7 +1453,7 @@ async function mdLoad(root){await rnMig(root);try{const dd=await root.getDirecto
  let on=!M2OFF();/* mods sempre ligados: so o atalho Vanilla Game desliga */const seen=new Set();
  for await(const[n,h]of dd.entries()){if(h.kind!=='file'||!/\.txt$/i.test(n)||/^(leia|readme)\.txt$/i.test(n))continue;const nm=n.replace(/\.txt$/i,'').trim();seen.add(nm);const f=await h.getFile(),k=f.size+':'+f.lastModified;if(mdKeys.get(nm)===k)continue;
   const first=!mdKeys.has(nm);mdKeys.set(nm,k);const out=nm+' (definitivo).js';{let off=false;try{await md.getFileHandle(out+'.off');off=true}catch(e){}if(off)continue}let old='';try{old=await(await(await md.getFileHandle(out)).getFile()).text()}catch(e){}
-  const src=await f.text(),r=enMod(src,nm);if(r.js!==old){await rnTxt(md,out,r.js);try{const sv=await root.getDirectoryHandle('mod saves',{create:true}),d=new Date(),ts=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');await rnTxt(sv,nm+' '+ts+'.txt',src);mdSaveT=0}catch(e){}if(window.__rnFM&&window.__rnFM.toast)window.__rnFM.toast('📜 '+nm+': '+r.ok+' ordem(ns) viraram mod'+(r.bad?' · '+r.bad+' não entendi':'')+(on?'':' · liga com "Jogar com mods.bat"'))}else if(first){}}
+  const src=await f.text(),r0=enMod(src,nm),r=(r0.bad&&window.RNDesk&&window.RNDesk.ai)?await aiFixMod(src,nm,r0).catch(e=>(console.error(e),r0)):r0;if(r.js!==old){await rnTxt(md,out,r.js);try{const sv=await root.getDirectoryHandle('mod saves',{create:true}),d=new Date(),ts=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0');await rnTxt(sv,nm+' '+ts+'.txt',src);mdSaveT=0}catch(e){}if(window.__rnFM&&window.__rnFM.toast)window.__rnFM.toast('📜 '+nm+': '+r.ok+' ordem(ns) viraram mod'+(r.bad?' · '+r.bad+' não entendi':'')+(on?'':' · liga com "Jogar com mods.bat"'))}else if(first){}}
  for(const nm of[...mdKeys.keys()])if(!seen.has(nm)){mdKeys.delete(nm);try{await md.removeEntry(nm+' (definitivo).js')}catch(e){}}}catch(e){}}
 // pacote de mods do "Gerenciador de Mods.exe" (exdata/mods-pack.json): guardado no navegador e rodado assim que entra no modo livre
 let m2Pack=null,m2Booted=0;
@@ -1448,7 +1521,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'7.3',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'7.4',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}

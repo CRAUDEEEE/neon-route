@@ -27,7 +27,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
 .ib{width:50px;height:50px;border-radius:10px;border:1px solid #ff3cc880;background:#160a30;color:#fff;font-size:22px;cursor:pointer}.ib:hover{box-shadow:0 0 12px #ff3cc8}
 #prog{position:fixed;left:0;right:0;bottom:112px;height:5px;background:transparent}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2de2ff,#ff3cc8);box-shadow:0 0 10px #ff3cc8;transition:width .1s}
 #st{position:fixed;left:30px;bottom:122px;font-size:13px;color:#cfe;text-shadow:0 1px 3px #000}
-#ov{position:fixed;inset:0;background:rgba(5,2,12,.7);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#ov.on{display:flex}
+#ov,#aiov{position:fixed;inset:0;background:rgba(5,2,12,.7);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#ov.on,#aiov.on{display:flex}
 .card{width:520px;max-width:92%;background:#12072a;border:1px solid #2de2ff90;border-radius:14px;padding:22px 26px;box-shadow:0 0 30px #2de2ff40}
 .card h2{margin:0 0 14px;color:#2de2ff;letter-spacing:4px;font-size:20px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;font-size:14px}
 .row small{display:block;color:#99a;font-size:12px;margin-top:2px}.btn{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px}.btn:hover{box-shadow:0 0 10px #ff3cc8}
@@ -44,15 +44,21 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <div class="fld">RENDERER<select id="ren"><option value="webgl2">WebGL 2.0 (recommended)</option><option value="webgl1">WebGL 1.0 (old GPUs)</option><option value="webgpu">WebGPU (experimental)</option></select></div>
  <button id="go" disabled>…</button>
  <button class="ib" id="fold" title="Game folder: saves, mods, maps">📁</button><button class="ib" id="tls" title="Tools: Mod Manager + Map Converter (Windows)">🛠</button><button class="ib" id="doc" title="Releases + README">📄</button><button class="ib" id="web" title="Play in browser (HTML5)">🌐</button>
- <button class="ib" id="chk" title="Check updates (installs a downloaded update)">⟳</button><button class="ib" id="cfg" title="Settings">⚙</button>
+ <button class="ib" id="chk" title="Check updates (installs a downloaded update)">⟳</button><button class="ib" id="ais" title="Local AIs (free, offline)">🤖</button><button class="ib" id="cfg" title="Settings">⚙</button>
 </div>
 <div id="docm"><button onclick="L.open('releases')">📦 Releases (all versions)</button><button onclick="L.open('readme')">📖 README</button></div>
 <div id="cov" style="position:fixed;inset:0;background:rgba(5,2,12,.75);display:none;align-items:center;justify-content:center;z-index:9"><div class="card"><h2>🧹 CLEAN / FAXINA</h2><p style="font-size:14px;line-height:1.5">🇺🇸 Deletes <b>every downloaded game version except the newest</b>. Your saves, mods, maps, videos and photos are <b>not</b> touched.</p><p style="font-size:14px;line-height:1.5">🇧🇷 Apaga <b>todas as versões baixadas do jogo, menos a mais nova</b>. Teus saves, mods, mapas, vídeos e fotos <b>não</b> são mexidos.</p><p id="cinfo" style="font-size:13px;color:#9ad"></p><div class="row"><button class="btn" id="cno">Cancel / Cancelar</button><button class="btn pink" id="cyes">🧹 Clean / Limpar</button></div></div></div>
+<div id="aiov"><div class="card" style="max-width:640px"><h2>🤖 LOCAL AIs</h2>
+ <p style="font-size:13px;line-height:1.5;opacity:.9">Free AIs that run <b>inside the game, offline</b> (no account, nothing paid, nothing sent to the internet). The mod creator uses them only when algorithms 1 and 2 don't understand an order. Files go to the game folder → <b>local ais</b>.</p>
+ <div id="ail" style="display:flex;flex-direction:column;gap:8px;margin:10px 0">Loading…</div>
+ <div id="aip" style="height:8px;border-radius:6px;background:#2a1450;overflow:hidden;display:none"><i id="aipb" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3ec8,#2de2ff)"></i></div><small id="ais2" style="opacity:.8"></small>
+ <div class="row"><div></div><div style="display:flex;gap:8px"><button class="btn pink" id="aidl">Download selected AI</button><button class="btn" onclick="aiov.classList.remove('on')">Close</button></div></div></div></div>
 <div id="ov"><div class="card"><h2>SETTINGS</h2>
  <div class="row"><div>Graphics backend<small>Changes how the GPU is used. Needs a launcher restart.</small></div><select id="be" style="min-width:200px">
   <option value="auto">Auto</option><option value="d3d11">Direct3D 11 (Windows)</option><option value="gl">OpenGL</option><option value="vulkan">Vulkan</option><option value="software">Software (no GPU, slow)</option></select></div>
  <div class="row" id="rsr" style="display:none"><div style="color:#ffd27a">Restart the launcher to apply.</div><button class="btn pink" onclick="L.restart()">Restart now</button></div>
  <div class="row"><div>Background updates<small>Off by default. Finds and downloads new versions slowly (also after you close the launcher, and slower while you play). Never installs by itself: press CHECK UPDATES or use the phone in the game.</small></div><input type="checkbox" id="bgu" style="width:20px;height:20px"></div>
+ <div class="row"><div>AI test<small>Off by default. Qwen (Local AIs) checks what the AI understood before a mod uses it. Slower.</small></div><input type="checkbox" id="ait" style="width:20px;height:20px"></div>
  <div class="row"><div>Keep launcher open while playing</div><input type="checkbox" id="ko" style="width:20px;height:20px"></div>
  <div class="row"><div>Game folder (saves, mods, maps)<small id="dd"></small></div><button class="btn" onclick="L.open('folder')">Open</button></div>
  <div class="row"><div>Downloaded versions<small id="inst"></small></div><div style="display:flex;gap:8px"><button class="btn" onclick="L.open('versions')">Open</button><button class="btn pink" id="cln">🧹 Clean</button></div></div>
@@ -69,7 +75,7 @@ function render(s){S=s;const L0=s.latest,ins=s.installed;const sel=$('ver'),old=
  ins.forEach(i=>{if(L0&&i.v==String(L0.v))return;if((s.releases||[]).some(r=>'r'+r.tag===i.v))return;const o=document.createElement('option');o.value=i.v;o.textContent='Game '+(i.game||'?')+(/^r/.test(i.v)?' (release)':' · '+fmtV(i.v));sel.appendChild(o)});
  if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='No version (offline)';sel.appendChild(o)}
  if([...sel.options].some(o=>o.value===old))sel.value=old;
- $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;$('bgu').checked=!!s.settings.bgUpd;
+ $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;$('bgu').checked=!!s.settings.bgUpd;$('ait').checked=!!s.settings.aiTest;
  const n=s.news||{};$('nv').textContent=L0?('Game '+(L0.game||'')+' · OS '+(L0.os||'')+' · build '+fmtV(L0.v)):'Offline';
  $('nl').innerHTML='';(n.items||NEWS).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('nl').appendChild(li)});
  $('upd').style.display=s.runtimeOld?'block':'none';
@@ -94,4 +100,16 @@ $('go').onclick=async()=>{const v=cur();if(!v)return;if(have(v)){note('Starting 
 let autoV='';function autoUpd(s){if(s.bg&&s.bg.on){const b=s.bg;$('chk').style.boxShadow=b.pending?'0 0 14px #3cff9a':'';$('chk').title=b.pending?'Update downloaded: Game '+b.pending+' · click to install':b.busy?'Downloading update in background… '+Math.round(b.prog*100)+'%':'Check updates';if(b.pending)note('⬇ Game '+b.pending+' downloaded · press ⟳ to install');return}if(!s.online||!s.latest||busy)return;const v=String(s.latest.v);if(have(v)||autoV===v)return;autoV=v;$('ver').value='latest';note('New version found, updating…');dl()}
 L.onProg(p=>{const k=p.tot?Math.min(1,p.got/p.tot):0;$('pb').style.width=(k*100).toFixed(1)+'%';$('go').textContent=Math.floor(k*100)+'%';note('Downloading… '+(p.got/1048576).toFixed(1)+' / '+(p.tot/1048576).toFixed(1)+' MB')});
 L.onState(render);L.state().then(render);
+
+// 🤖 Local AIs
+const MB=b=>b>=1e9?(b/1073741824).toFixed(2)+' GB':Math.round(b/1048576)+' MB';let AIS=null;
+async function aiDraw(){const a=AIS=await L.aiState();const el=$('ail');if(a.err){el.textContent='Could not load the AI list ('+a.err+'). Check your internet.';return}
+ el.innerHTML=a.models.map(m=>'<label style="display:flex;gap:10px;align-items:flex-start;background:#160c2a;border:1px solid #2de2ff40;border-radius:10px;padding:10px"><input type="checkbox" data-id="'+m.id+'" '+(m.inst||m.def?'checked':'')+' '+(m.inst?'disabled':'')+' style="width:18px;height:18px;margin-top:2px"><div style="flex:1"><b>'+m.name+'</b> <small>· '+MB(m.size)+' · '+m.license+'</small><br><small style="opacity:.85">'+m.role+'</small></div>'+(m.inst?'<span style="color:#7dff5c;font-size:13px">✓ Installed <button class="btn" data-rm="'+m.id+'" style="padding:3px 8px;font-size:12px">Remove</button></span>':'')+'</label>').join('');
+ el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async ev=>{ev.preventDefault();await L.aiRemove(b.dataset.rm);aiDraw()});
+ $('aidl').disabled=a.busy||a.models.every(m=>m.inst);$('ais2').textContent=a.busy?'Downloading…':a.models.some(m=>m.inst)?'The game uses the installed AIs automatically.':''}
+$('ais').onclick=()=>{aiov.classList.add('on');aiDraw()};
+$('aidl').onclick=async()=>{const ids=[...document.querySelectorAll('#ail input[data-id]:checked:not(:disabled)')].map(i=>i.dataset.id);if(!ids.length)return;$('aidl').disabled=true;$('aip').style.display='block';
+ try{await L.aiDownload(ids);$('ais2').textContent='✓ Installed. The game uses it next time it starts.'}catch(e){$('ais2').textContent='❌ '+String(e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'')}$('aip').style.display='none';aiDraw()};
+L.onAi(p=>{$('aipb').style.width=(100*p.got/p.tot).toFixed(1)+'%';$('ais2').textContent=p.done?'':'Downloading '+MB(p.got)+' / '+MB(p.tot)+' · '+String(p.file||'').split('/').pop()});
+$('ait').onchange=e=>L.set('aiTest',e.target.checked);
 </script></body></html>

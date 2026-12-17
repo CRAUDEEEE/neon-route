@@ -1,0 +1,105 @@
+{
+ "v": 1,
+ "runtime": [
+  {
+   "f": "runtime/rnai.js",
+   "url": "ai/rnai.js",
+   "size": 2402
+  },
+  {
+   "f": "runtime/transformers.min.js",
+   "url": "ai/transformers.min.js",
+   "size": 888173
+  },
+  {
+   "f": "runtime/ort-wasm-simd-threaded.jsep.mjs",
+   "url": "ai/ort-wasm-simd-threaded.jsep.mjs",
+   "size": 44484
+  },
+  {
+   "f": "runtime/ort-wasm-simd-threaded.jsep.wasm",
+   "url": "ai/ort-wasm-simd-threaded.jsep.wasm",
+   "size": 21596019
+  }
+ ],
+ "models": [
+  {
+   "id": "e5",
+   "name": "Multilingual E5 small",
+   "role": "Translator / corrector (PT + EN). Picks the order the algorithms understand. Does not write code.",
+   "license": "MIT",
+   "def": true,
+   "files": [
+    {
+     "f": "models/Xenova/multilingual-e5-small/config.json",
+     "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/config.json",
+     "size": 658
+    },
+    {
+     "f": "models/Xenova/multilingual-e5-small/tokenizer.json",
+     "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/tokenizer.json",
+     "size": 17082730
+    },
+    {
+     "f": "models/Xenova/multilingual-e5-small/tokenizer_config.json",
+     "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/tokenizer_config.json",
+     "size": 443
+    },
+    {
+     "f": "models/Xenova/multilingual-e5-small/special_tokens_map.json",
+     "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/special_tokens_map.json",
+     "size": 167
+    },
+    {
+     "f": "models/Xenova/multilingual-e5-small/onnx/model_quantized.onnx",
+     "url": "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/onnx/model_quantized.onnx",
+     "size": 118308185
+    }
+   ]
+  },
+  {
+   "id": "qwen",
+   "name": "Qwen2.5-Coder 0.5B Instruct",
+   "role": "Writes mod code when algorithms 1 and 2 fail, and can test mods (Settings \u2192 AI test). Slower, may have bugs.",
+   "license": "Apache-2.0",
+   "def": true,
+   "files": [
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/config.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/config.json",
+     "size": 916
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/generation_config.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/generation_config.json",
+     "size": 243
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/tokenizer.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/tokenizer.json",
+     "size": 11421896
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/tokenizer_config.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/tokenizer_config.json",
+     "size": 7849
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/special_tokens_map.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/special_tokens_map.json",
+     "size": 613
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/added_tokens.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/added_tokens.json",
+     "size": 605
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-0.5B-Instruct/onnx/model_int8.onnx",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-0.5B-Instruct/resolve/main/onnx/model_int8.onnx",
+     "size": 639402903
+    }
+   ]
+  }
+ ]
+}
