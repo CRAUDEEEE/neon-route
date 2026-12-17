@@ -1366,45 +1366,61 @@ function enAlg3(line,map){let l=enPT(line);if(map)for(const k in map)l=l.replace
  const cand=P.map(p=>({t:fill(p.t),c:p.c}));
  return{l,known,unk,cat:[...cat],cand}}
 const AIS={cache:null,q:null,vec:new Map()};
-async function aiIO(){const D=window.RNDesk&&window.RNDesk.ai;if(!D||!D.has('runtime/rnai.js'))return null;if(!window.RNAI){const u=D.url('runtime/rnai.js');await new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function aiIO(){const D=window.RNDesk&&window.RNDesk.ai;if(!D)return null;D.loc=D.has('runtime/rnai.js');
+ if(D.loc&&!window.RNAI){const u=D.url('runtime/rnai.js');await new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
  if(!AIS.cache)try{AIS.cache=JSON.parse(D.text('cache.json')||'{}')}catch(e){AIS.cache={}}try{D.write('what-the-algorithms-understand.txt',RNV.log())}catch(e){}
- await window.RNAI.init({read:async p=>D.read(p),url:async p=>D.url(p)});return D}
+ if(D.loc)await window.RNAI.init({read:async p=>D.read(p),url:async p=>D.url(p)});return D}
+// 🌐 IA ONLINE (modo leve, opcional nas settings do launcher; as chaves ficam só no launcher, o jogo nunca vê). Manda só a ordem + a parte do log.
+async function aiOnline(D,line,A){if(!D.on||!D.on())return null;const L=(A.cand.length?A.cand.map(c=>c.t):RNV.P.filter(p=>!A.cat.length||A.cat.includes(p.c)).map(p=>p.t)).slice(0,120);
+ const prompt=AI_SYS+'Rewrite the player order as ONE line from LIST (W=name, N=number, K=key, T=text). If nothing in LIST fits, write JavaScript using API instead. Reply with only that line or only the code.\nLIST:\n'+L.join('\n')+'\nAPI: '+RNV.API+'\nORDER: '+line;
+ let r;try{r=await D.online(prompt)}catch(e){return null}if(r&&r.needKey&&!AIS.askedKey){AIS.askedKey=1;try{aiKeyPopup(D,r.needKey)}catch(e){}}if(!r||!r.text)return null;let t=String(r.text).replace(/^[\s\S]*?```(?:javascript|js)?\s*([\s\S]*?)```[\s\S]*$/,'$1').trim();
+ const ph=t.split('\n')[0].trim().replace(/^["'`]|["'`]$/g,'');if(!/\brn\.|[;{}=]|=>/.test(t)&&ph.length<140&&enMod(ph,'x').ok)return{how:'net',ph,sc:r.prov};
+ try{new Function('rn',t)}catch(e){return null}if(/\brn\./.test(t))return{how:'qwen',code:t,prov:r.prov};return null}
 async function aiVec(ts){const need=ts.filter(t=>!AIS.vec.has(t));for(let i=0;i<need.length;i+=32){const v=await window.RNAI.embed(need.slice(i,i+32));need.slice(i,i+32).forEach((t,j)=>AIS.vec.set(t,v[j]))}return ts.map(t=>AIS.vec.get(t))}
 const aiDot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
 const AI_SYS='This is for a video game. The player will never read your answer, so use as few tokens as possible: no greetings, no explanations, no markdown. ';
-async function aiQwenOK(D,order,what){if(!D.has('models/'+(window.RNAI_QW||'onnx-community/Qwen2.5-Coder-0.5B-Instruct')+'/config.json'))return null;
- const a=await window.RNAI.chat([{role:'system',content:AI_SYS+'Answer only y or n.'},{role:'user',content:'Order: '+order+'\n'+what+'\nDoes it do the order? y or n'}],2);return /^\s*y/i.test(a)}
+// Qwen local: 3B (WebGPU, mais esperto) se instalado e a GPU deixar; senão 0.5B (CPU)
+function qwPick(D){const B='onnx-community/Qwen2.5-Coder-',b3=B+'3B-Instruct',b05=B+'0.5B-Instruct';if(D.has('models/'+b3+'/config.json')&&navigator.gpu&&!AIS.no3)return window.RNAI_QWC={id:b3,dtype:'q4f16',device:'webgpu',ext:true};if(D.has('models/'+b05+'/config.json'))return window.RNAI_QWC={id:b05,dtype:'int8',device:'wasm'};return null}
+async function qwChat(D,m,n){const c=qwPick(D);if(!c)return null;try{return await window.RNAI.chat(m,n)}catch(e){if(c.device==='webgpu'){AIS.no3=1;if(qwPick(D))return await window.RNAI.chat(m,n)}throw e}}
+async function aiQwenOK(D,order,what){if(!qwPick(D))return null;
+ const a=await qwChat(D,[{role:'system',content:AI_SYS+'Answer only y or n.'},{role:'user',content:'Order: '+order+'\n'+what+'\nDoes it do the order? y or n'}],2);return /^\s*y/i.test(a)}
 // uma linha que o 1 e o 2 não entenderam
 async function aiLine(D,line,test){const ck=line.trim().toLowerCase();if(AIS.cache[ck])return AIS.cache[ck];
  let A=enAlg3(line);
  // E5 tradutor de palavra: palavra que o algoritmo não conhece -> palavra do log mais parecida (só se ganhar com folga)
- if(A.unk.length){const W=RNV.words,vw=await aiVec(W),vu=await aiVec(A.unk),map={};A.unk.forEach((u,i)=>{const sc=vw.map(v=>aiDot(v,vu[i]));const o=sc.map((s,j)=>[s,j]).sort((a,b)=>b[0]-a[0]);if(o[0][0]>=.88&&o[0][0]-o[1][0]>=.01)map[u]=W[o[0][1]]});if(Object.keys(map).length)A=enAlg3(line,map);A.map=map}
- if(!A.known.length&&!A.cat.length)return AIS.cache[ck]={how:'none'};/* algoritmo 3: nada do log combina = 0 pras IAs */
+ if(A.unk.length&&D.loc){const W=RNV.words,vw=await aiVec(W),vu=await aiVec(A.unk),map={};A.unk.forEach((u,i)=>{const sc=vw.map(v=>aiDot(v,vu[i]));const o=sc.map((s,j)=>[s,j]).sort((a,b)=>b[0]-a[0]);if(o[0][0]>=.88&&o[0][0]-o[1][0]>=.01)map[u]=W[o[0][1]]});if(Object.keys(map).length)A=enAlg3(line,map);A.map=map}
+ if(!A.known.length&&!A.cat.length)return{how:'none'};/* algoritmo 3: nada do log combina = 0 pras IAs */
+ {const n=await aiOnline(D,line,A);if(n)return AIS.cache[ck]=n}
+ if(!D.loc)return{how:'none'};
  // E5 corretor: escolhe a frase do log mais parecida com a ordem
  const [vl]=await aiVec([A.l]),vc=A.cand.length?await aiVec(A.cand.map(c=>c.t)):[];const best=A.cand.map((c,i)=>[aiDot(vl,vc[i]),c.t]).sort((a,b)=>b[0]-a[0]).slice(0,3);
  for(const[sc,ph]of best){if(sc<.8)break;const r1=enMod(ph,'x',{no2:true});if(r1.ok){if(test){const q=await aiQwenOK(D,line,'Means: '+ph);if(q===null)return{how:'needqwen',ph};if(!q)continue}return AIS.cache[ck]={how:'e5',ph,sc:+sc.toFixed(3)}}
   const r2=enMod(ph,'x');if(r2.ok)return AIS.cache[ck]={how:'e5+2',ph,sc:+sc.toFixed(3)}}
  // Qwen escreve o código (só com a parte compatível do log)
- const QW=window.RNAI_QW||'onnx-community/Qwen2.5-Coder-0.5B-Instruct';if(!D.has('models/'+QW+'/config.json'))return{how:'none'};
+ if(!qwPick(D))return{how:'none'};
  const ctx=(A.cand.length?A.cand:RNV.P.filter(p=>A.cat.includes(p.c)).map(p=>({t:p.t}))).slice(0,12).map(c=>c.t).join('; ')||'kaique is a bear; make me giant';
- let code=await window.RNAI.chat([{role:'system',content:AI_SYS+'Output only JavaScript. If you cannot, output ".". The code runs as new Function("rn",code). API: '+RNV.API},{role:'user',content:'Similar orders the game knows: '+ctx+'\nWrite code for: '+A.l}],160);
+ let code=await qwChat(D,[{role:'system',content:AI_SYS+'Output only JavaScript. If you cannot, output ".". The code runs as new Function("rn",code). API: '+RNV.API},{role:'user',content:'Similar orders the game knows: '+ctx+'\nWrite code for: '+A.l}],160);
  console.log('IA qwen:',String(code).slice(0,400));code=String(code).replace(/^[\s\S]*?```(?:javascript|js)?\s*([\s\S]*?)```[\s\S]*$/,'$1').trim();
- try{new Function('rn',code)}catch(e){code=''}if(!code||code==='.'||!/\brn\./.test(code)){/* às vezes o Qwen devolve a ordem em inglês em vez de código: manda pro algoritmo 1 + 2 */const ph=String(code||'').split('\n')[0].trim();if(ph.length>3&&ph.length<120&&enMod(ph,'x').ok)return AIS.cache[ck]={how:'e5+2',ph,sc:0};return AIS.cache[ck]={how:'none'}}
- if(test){const q=await aiQwenOK(D,line,'Code: '+code);console.log('IA teste:',q);if(q===false)return AIS.cache[ck]={how:'none'}}
+ try{new Function('rn',code)}catch(e){code=''}if(!code||code==='.'||!/\brn\./.test(code)){/* às vezes o Qwen devolve a ordem em inglês em vez de código: manda pro algoritmo 1 + 2 */const ph=String(code||'').split('\n')[0].trim();if(ph.length>3&&ph.length<120&&enMod(ph,'x').ok)return AIS.cache[ck]={how:'e5+2',ph,sc:0};return{how:'none'}}
+ if(test){const q=await aiQwenOK(D,line,'Code: '+code);console.log('IA teste:',q);if(q===false)return{how:'none'}}
  return AIS.cache[ck]={how:'qwen',code}}
 // mod inteiro: só mexe nas linhas que o 1 e o 2 não entenderam
 async function aiFixMod(src,nm,r0){const D=await aiIO().catch(e=>null);if(!D||!r0.badL||!r0.badL.length)return r0;const test=!!(D.test&&D.test());
  const lines=src.split(/\r?\n/),rep=new Map(),codes=[],notes=[];let need=0;
  for(const b of r0.badL){let a;try{a=await aiLine(D,b,test)}catch(e){console.error('IA',e);continue}
-  if(a.how==='e5'||a.how==='e5+2'){rep.set(b,a.ph);notes.push(b+'  →  '+a.ph+' (E5 '+a.sc+')')}else if(a.how==='qwen'){codes.push('// Qwen: '+b+'\ntry{\n'+a.code+'\n}catch(e){rn.msg("🤖 "+e.message)}');notes.push(b+'  →  código do Qwen')}else if(a.how==='needqwen')need++}
+  if(a.how==='e5'||a.how==='e5+2'||a.how==='net'){rep.set(b,a.ph);notes.push(b+'  →  '+a.ph+(a.how==='net'?' (🌐 '+a.sc+')':' (E5 '+a.sc+')'))}else if(a.how==='qwen'){codes.push('// '+(a.prov?'🌐 '+a.prov:'Qwen')+': '+b+'\ntry{\n'+a.code+'\n}catch(e){rn.msg("🤖 "+e.message)}');notes.push(b+'  →  código do '+(a.prov?'🌐 '+a.prov:'Qwen'))}else if(a.how==='needqwen')need++}
  try{D.write('cache.json',JSON.stringify(AIS.cache))}catch(e){}
  if(need)aiPopup(nm);if(!rep.size&&!codes.length)return r0;
  let txt=src;for(const[b,ph]of rep)txt=txt.split(b).join(ph);const r=enMod(txt,nm);
- let js=r.js.replace(/\nrn\.msg\("⚠️[^\n]*\n/,'\n');js='// 🤖 IA LOCAL (E5 + Qwen) entendeu assim (pode ter bug):\n'+notes.map(n=>'//   '+n).join('\n')+'\n'+js;
+ let js=r.js.replace(/\nrn\.msg\("⚠️[^\n]*\n/,'\n');js='// 🤖 IA (local E5/Qwen ou 🌐 online) entendeu assim (pode ter bug):\n'+notes.map(n=>'//   '+n).join('\n')+'\n'+js;
  if(codes.length)js=js.replace(/(rn\.msg\("🧩[^\n]*\n)$/,codes.join('\n')+'\n$1');return{js,ok:r.ok+codes.length,bad:Math.max(0,r.bad-codes.length),a2:r.a2,ai:notes.length}}
 function aiPopup(nm){const EN=(window.RN_LANG||localStorage.getItem('rotaNeon.lang'))==='en';const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0009;font:15px system-ui;color:#fff';
  d.innerHTML='<div style="background:#160c2a;border:2px solid #ff3ec8;border-radius:14px;padding:18px 22px;max-width:420px;box-shadow:0 0 24px #ff3ec8"><b>🤖 '+(EN?'AI needed for mod "':'IA necessária pro mod "')+String(nm).replace(/</g,'')+'"</b><p>'+(EN?'To use this mod, open the launcher → Local AIs, select Qwen, click Download selected AI and install.':'Pra usar esse mod, abre o launcher → Local AIs, marca o Qwen, clica em Download selected AI e instala.')+'</p><button style="background:#ff3ec8;border:0;border-radius:8px;padding:8px 18px;color:#fff;font-weight:700;cursor:pointer">OK</button></div>';
  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
+// popup: IA online que pede chave -> nome + link OFICIAL (o launcher abre no navegador; o link é fixo lá)
+function aiKeyPopup(D,id){const EN=(window.RN_LANG||localStorage.getItem('rotaNeon.lang'))==='en',N={openrouter:'OpenRouter (Qwen Coder 32B)'}[id]||id;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0009;font:15px system-ui;color:#fff';
+ d.innerHTML='<div style="background:#160c2a;border:2px solid #2de2ff;border-radius:14px;padding:18px 22px;max-width:440px;box-shadow:0 0 24px #2de2ff"><b>🌐 '+N+'</b><p>'+(EN?'This free AI needs a free key (login). Log in on the official page, create a key and paste it in the launcher → ⚙ Settings → OpenRouter key. Until then the game uses Pollinations (no login).':'Essa IA grátis precisa de uma chave grátis (login). Faz login na página oficial, cria a chave e cola no launcher → ⚙ Settings → OpenRouter key. Até lá o jogo usa o Pollinations (sem login).')+'</p><div style="display:flex;gap:8px"><button data-a="1" style="background:#2de2ff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer">'+(EN?'Open login page':'Abrir página de login')+'</button><button style="background:#333;color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer">'+(EN?'Later':'Depois')+'</button></div></div>';
+ d.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.a)D.login(id);d.remove()});document.body.appendChild(d)}
 window.__rnAI={fixMod:aiFixMod,alg3:enAlg3,vocab:RNV};
 
 let mdKeys=new Map();// 🧠 base de conhecimento do algoritmo: aprende nomes pelo que eles fazem no jogo (contato = WhatCraude/contatos, npc = responde a ações)
@@ -1521,7 +1537,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'7.4',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'7.5',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}

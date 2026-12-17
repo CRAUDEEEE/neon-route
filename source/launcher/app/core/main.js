@@ -92,7 +92,7 @@ module.exports=function(C){
   function play(v){const f=path.join(VD,String(v),'game.html');if(!fs.existsSync(f))throw new Error('Version not downloaded');
     if(game&&!game.isDestroyed()){game.focus();return}
     game=new BrowserWindow({width:1280,height:720,show:false,backgroundColor:'#000',autoHideMenuBar:true,title:'Neon Route',icon:path.join(C.dir,'icon.png'),
-      webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer,'--rn-d='+ROOT,'--rn-h='+HID,'--rn-v='+C.v,'--rn-ait='+(S.aiTest?1:0)].concat(VAN?['--rn-vanilla=1']:[]),sandbox:false,contextIsolation:false,backgroundThrottling:false}});
+      webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer,'--rn-d='+ROOT,'--rn-h='+HID,'--rn-v='+C.v,'--rn-ait='+(S.aiTest?1:0),'--rn-aion='+(S.aiOnline?1:0)].concat(VAN?['--rn-vanilla=1']:[]),sandbox:false,contextIsolation:false,backgroundThrottling:false}});
     // minimized = frozen: no audio, no rendering, ~0 CPU/GPU (the game's own pause), back on restore
     const zz=on=>{try{if(!game||game.isDestroyed())return;game.webContents.setAudioMuted(on);game.webContents.setBackgroundThrottling(on);game.webContents.executeJavaScript(on?'try{sysPause()}catch(e){}':'try{sysResume()}catch(e){}',true).catch(()=>{})}catch(e){}};
     game.on('minimize',()=>zz(true));game.on('restore',()=>zz(false));game.on('hide',()=>zz(true));
@@ -149,15 +149,34 @@ module.exports=function(C){
   async function aiCatalog(){if(aiCat)return aiCat;const r=await net.fetch(PAGES+'ai/ais.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return aiCat=await r.json()}
   const aiHas=f=>{try{return fs.statSync(path.join(AID,f.f)).size===f.size}catch(e){return false}};
   async function aiState(){let c;try{c=await aiCatalog()}catch(e){return{err:String(e.message||e),models:[]}}
-    return{busy:aiBusy,dir:AID,test:!!S.aiTest,models:c.models.map(m=>({id:m.id,name:m.name,role:m.role,license:m.license,def:m.def,size:m.files.reduce((a,f)=>a+f.size,0),inst:m.files.every(aiHas)})),runtime:c.runtime.every(aiHas)}}
+    const ram=Math.round(require('os').totalmem()/1073741824);
+    const lock=m=>m.minRam&&ram<m.minRam?'🔒 Needs '+m.minRam+' GB RAM or more (this PC has '+ram+' GB).':m.noBuild?'🔒 No in-game build of this model exists yet.':'';
+    return{busy:aiBusy,dir:AID,test:!!S.aiTest,ram,models:c.models.map(m=>({id:m.id,name:m.name,role:m.role,license:m.license,def:m.def,lock:lock(m),size:m.size||m.files.reduce((a,f)=>a+f.size,0),inst:m.files.length>0&&m.files.every(aiHas)})),runtime:c.runtime.every(aiHas)}}
   async function aiFile(f,url,cb){const dst=path.join(AID,f.f),tmp=dst+'.part';fs.mkdirSync(path.dirname(dst),{recursive:true});
     for(let t=0;;t++){try{const r=await net.fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const w=fs.createWriteStream(tmp),rd=r.body.getReader();
       for(;;){const {done,value}=await rd.read();if(done)break;cb(value.length);if(!w.write(Buffer.from(value)))await new Promise(o=>w.once('drain',o))}
       await new Promise((o,x)=>{w.end(o);w.on('error',x)});if(fs.statSync(tmp).size!==f.size)throw new Error('size');fs.renameSync(tmp,dst);return}
      catch(e){try{fs.rmSync(tmp,{force:true})}catch(_){}if(t>=2)throw e;await new Promise(o=>setTimeout(o,1500))}}}
+  // 🌐 IA online (modo leve): DESLIGADA por padrão. Nunca pede login. Só modelos GRÁTIS:
+  //  1) OpenRouter ":free" (Qwen2.5 Coder 32B -> Qwen3 Coder -> free router) — só se o jogador colar uma chave (opcional); antes de usar confere no catálogo público que o preço é 0
+  //  2) Pollinations (sem chave, sem conta, modelo OpenAI) — último. Sem chave nenhuma = não tem como cobrar; 401/402 = pula.
+  //  Acabou a cota / erro -> próximo; todos falharam -> o jogo usa a IA local.
+  const ORM=['qwen/qwen-2.5-coder-32b-instruct:free','qwen/qwen3-coder:free','openrouter/free'];
+  const oaCall=async(u,k,m,p,tries)=>{const h={'content-type':'application/json'};if(k)h.authorization='Bearer '+k;const b={model:m,messages:[{role:'user',content:p}]};if(k){b.temperature=0;b.max_tokens=300}const r=await net.fetch(u,{method:'POST',headers:h,body:JSON.stringify(b)});
+    if(r.status===402&&!k&&!tries){/* Pollinations grátis: 1 resposta a cada ~45 s; espera e tenta 1x */const t=await r.text();const w=Math.min(55,+((t.match(/after (\d+)s/)||[])[1]||45)+1);await new Promise(o=>setTimeout(o,w*1000));return oaCall(u,k,m,p,1)}
+    if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return((j.choices||[])[0]||{message:{}}).message.content||''};
+  async function orFree(){try{const r=await net.fetch('https://openrouter.ai/api/v1/models',{cache:'no-store'});const j=await r.json();const F=new Set((j.data||[]).filter(m=>m.pricing&&+m.pricing.prompt===0&&+m.pricing.completion===0&&+(m.pricing.request||0)===0).map(m=>m.id));return ORM.filter(m=>m==='openrouter/free'||F.has(m))}catch(e){return ORM.filter(m=>/:free$|^openrouter\/free$/.test(m))}}
+  ipcMain.handle('aiOnline',async(e,prompt)=>{if(!S.aiOnline)return null;const P=String(prompt).slice(0,12000),errs=[];const K=(S.aiKeys||{}).openrouter;
+    if(K)for(const m of await orFree()){try{const t=await oaCall('https://openrouter.ai/api/v1/chat/completions',K,m,P);if(t&&t.trim())return{text:t,prov:'OpenRouter '+m.replace(/^.*\//,'')}}catch(err){errs.push(m+': '+(err.message||err))}}
+    try{const t=await oaCall('https://text.pollinations.ai/openai',null,'openai',P.slice(0,15000));if(t&&t.trim())return{text:t,prov:'Pollinations',needKey:K?null:'openrouter'}}catch(err){errs.push('Pollinations: '+(err.message||err))}
+    return{err:errs.join(' · '),needKey:K?null:'openrouter'}});
+  // login/chave: links OFICIAIS fixos aqui (nunca vindos de fora)
+  const AILOG={openrouter:'https://openrouter.ai/keys'};
+  ipcMain.handle('aiLogin',(e,id)=>{if(AILOG[id])shell.openExternal(AILOG[id])});
+  ipcMain.handle('aiOnTest',async(e,id,key)=>{try{if(id==='pollinations')return'✓ '+String(await oaCall('https://text.pollinations.ai/openai',null,'openai','Reply with only: ok')).trim().slice(0,20);const L=await orFree();if(!L.length)return'❌ no free model';return'✓ '+String(await oaCall('https://openrouter.ai/api/v1/chat/completions',key,L[0],'Reply with only: ok')).trim().slice(0,20)}catch(err){return'❌ '+(err.message||err)}});
   ipcMain.handle('aiState',()=>aiState());
   ipcMain.handle('aiDownload',async(e,ids)=>{if(aiBusy)return aiState();aiBusy=true;try{const c=await aiCatalog();
-    const L=c.runtime.map(f=>({f,url:PAGES+f.url})).concat(...c.models.filter(m=>ids.includes(m.id)).map(m=>m.files.map(f=>({f,url:f.url})))).filter(x=>!aiHas(x.f));
+    const L=c.runtime.map(f=>({f,url:PAGES+f.url})).concat(...c.models.filter(m=>ids.includes(m.id)&&m.files.length&&!m.noBuild&&!(m.minRam&&require('os').totalmem()/1073741824<m.minRam)).map(m=>m.files.map(f=>({f,url:f.url})))).filter(x=>!aiHas(x.f));
     const tot=L.reduce((a,x)=>a+x.f.size,0)||1;let got=0,last=0;
     for(const x of L)await aiFile(x.f,x.url,n=>{got+=n;const now=Date.now();if(now-last>120&&win){last=now;win.webContents.send('aiprog',{got,tot,file:x.f.f})}});
     if(win)win.webContents.send('aiprog',{got:tot,tot,done:1})}finally{aiBusy=false}return aiState()});

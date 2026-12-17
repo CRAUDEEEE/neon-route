@@ -4,7 +4,7 @@
   {
    "f": "runtime/rnai.js",
    "url": "ai/rnai.js",
-   "size": 2402
+   "size": 2557
   },
   {
    "f": "runtime/transformers.min.js",
@@ -100,6 +100,67 @@
      "size": 639402903
     }
    ]
+  },
+  {
+   "id": "qwen3b",
+   "name": "Qwen2.5-Coder 3B Instruct",
+   "role": "Smarter coder than 0.5B (used instead of it when installed). Needs a GPU with WebGPU and ~3 GB free VRAM. Experimental.",
+   "license": "Qwen Research (free, non-commercial)",
+   "def": false,
+   "needGpu": true,
+   "files": [
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/config.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/config.json",
+     "size": 910
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/generation_config.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/generation_config.json",
+     "size": 243
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/tokenizer.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/tokenizer.json",
+     "size": 11421896
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/tokenizer_config.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/tokenizer_config.json",
+     "size": 7849
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/special_tokens_map.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/special_tokens_map.json",
+     "size": 613
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/added_tokens.json",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/added_tokens.json",
+     "size": 605
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/onnx/model_q4f16.onnx",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/onnx/model_q4f16.onnx",
+     "size": 271268174
+    },
+    {
+     "f": "models/onnx-community/Qwen2.5-Coder-3B-Instruct/onnx/model_q4f16.onnx_data",
+     "url": "https://huggingface.co/onnx-community/Qwen2.5-Coder-3B-Instruct/resolve/main/onnx/model_q4f16.onnx_data",
+     "size": 2096365568
+    }
+   ]
+  },
+  {
+   "id": "qwen32b",
+   "name": "Qwen2.5-Coder 32B Instruct",
+   "role": "Strong PC recommended: needs 32 GB RAM or more. There is no in-game (ONNX) build of this model yet, so it stays locked. Use Online AI for Coder 32B.",
+   "license": "Apache-2.0",
+   "def": false,
+   "minRam": 32,
+   "noBuild": true,
+   "size": 19000000000,
+   "files": []
   }
  ]
 }

@@ -1,9 +1,9 @@
-## Neon Route 7.4 · Launcher 1.11
+## Neon Route 7.5 · Launcher 1.12
 
-- **🤖 Local AIs** (new launcher button): free AIs that run inside the game, offline. Pick them and press **Download selected AI**:
-  - **Multilingual E5 small** (129 MB, MIT): translator / corrector for mod orders (PT + EN). Doesn't write code.
-  - **Qwen2.5-Coder 0.5B** (620 MB, Apache-2.0): writes mod code when the algorithms fail. Slower, may have bugs.
-- Mod creator order: algorithm 1 + 2 → algorithm 3 (finds what in the log matches your order; nothing matches = AIs are skipped) → E5 → algorithm 1 → algorithm 2 → Qwen writes code.
-- The game writes `local ais/what-the-algorithms-understand.txt` (the log the AIs get).
-- **Settings → AI test** (off by default): Qwen checks what the AI understood before the mod uses it. If it's on and Qwen isn't installed, the game shows a popup asking you to download it.
-- Portuguese dictionary for mods: cavalo → horse, vaca → cow, tubarão → shark, dragão → dragon and ~40 more.
+- **⚙ Settings → Online AI (light mode)**, off by default. Free only, never paid, no login needed. Sends only the mod order + the algorithm log.
+  - **OpenRouter** (optional free key, **Get free key** button opens the official page): Qwen2.5 Coder 32B first, then Qwen3 Coder, then the free router. Only `:free` models, checked as free right before use.
+  - **Pollinations** (no key), last.
+  - If one runs out of free quota it tries the next one, then the offline AIs.
+  - If a free AI needs a key, the game shows a popup with its name and the official login link.
+- **🤖 Local AIs**: new **Qwen2.5-Coder 3B** (2.3 GB, needs a GPU with WebGPU, experimental). Used instead of the 0.5B when installed.
+- **Qwen2.5-Coder 32B** is listed but locked: it needs 32 GB RAM or more, and no in-game build of it exists yet.

@@ -27,7 +27,7 @@ select:focus{box-shadow:0 0 10px #2de2ff}
 .ib{width:50px;height:50px;border-radius:10px;border:1px solid #ff3cc880;background:#160a30;color:#fff;font-size:22px;cursor:pointer}.ib:hover{box-shadow:0 0 12px #ff3cc8}
 #prog{position:fixed;left:0;right:0;bottom:112px;height:5px;background:transparent}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2de2ff,#ff3cc8);box-shadow:0 0 10px #ff3cc8;transition:width .1s}
 #st{position:fixed;left:30px;bottom:122px;font-size:13px;color:#cfe;text-shadow:0 1px 3px #000}
-#ov,#aiov{position:fixed;inset:0;background:rgba(5,2,12,.7);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#ov.on,#aiov.on{display:flex}
+#ov,#aiov{position:fixed;inset:0;background:rgba(5,2,12,.7);display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}#ov.on,#aiov.on{display:flex}#ov .card,#aiov .card{max-height:90vh;overflow:auto}
 .card{width:520px;max-width:92%;background:#12072a;border:1px solid #2de2ff90;border-radius:14px;padding:22px 26px;box-shadow:0 0 30px #2de2ff40}
 .card h2{margin:0 0 14px;color:#2de2ff;letter-spacing:4px;font-size:20px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0;font-size:14px}
 .row small{display:block;color:#99a;font-size:12px;margin-top:2px}.btn{background:#1d0e40;border:1px solid #ff3cc890;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13px}.btn:hover{box-shadow:0 0 10px #ff3cc8}
@@ -59,6 +59,11 @@ select:focus{box-shadow:0 0 10px #2de2ff}
  <div class="row" id="rsr" style="display:none"><div style="color:#ffd27a">Restart the launcher to apply.</div><button class="btn pink" onclick="L.restart()">Restart now</button></div>
  <div class="row"><div>Background updates<small>Off by default. Finds and downloads new versions slowly (also after you close the launcher, and slower while you play). Never installs by itself: press CHECK UPDATES or use the phone in the game.</small></div><input type="checkbox" id="bgu" style="width:20px;height:20px"></div>
  <div class="row"><div>AI test<small>Off by default. Qwen (Local AIs) checks what the AI understood before a mod uses it. Slower.</small></div><input type="checkbox" id="ait" style="width:20px;height:20px"></div>
+ <div class="row"><div>Online AI (light mode)<small>Off by default. No login, no account, free only. Sends only the mod order + the algorithm log. Tries the next AI when one runs out, then the offline AIs.</small></div><input type="checkbox" id="aion" style="width:20px;height:20px"></div>
+ <div id="aik" style="display:none;flex-direction:column;gap:6px;margin:4px 0 8px">
+  <div class="row"><div>Pollinations (no key)<small>Always used, last. Free, anonymous.</small></div><button class="btn" data-t="pollinations">Test</button></div>
+  <div class="row"><div>OpenRouter key (optional)<small>Only if you want Qwen Coder 32B. Only :free models are used, checked as free before each use.</small></div><div style="display:flex;gap:6px"><input type="password" data-k="openrouter" style="width:210px"><button class="btn" onclick="L.aiLogin('openrouter')">Get free key</button><button class="btn" data-t="openrouter">Test</button></div></div>
+ </div>
  <div class="row"><div>Keep launcher open while playing</div><input type="checkbox" id="ko" style="width:20px;height:20px"></div>
  <div class="row"><div>Game folder (saves, mods, maps)<small id="dd"></small></div><button class="btn" onclick="L.open('folder')">Open</button></div>
  <div class="row"><div>Downloaded versions<small id="inst"></small></div><div style="display:flex;gap:8px"><button class="btn" onclick="L.open('versions')">Open</button><button class="btn pink" id="cln">🧹 Clean</button></div></div>
@@ -75,7 +80,7 @@ function render(s){S=s;const L0=s.latest,ins=s.installed;const sel=$('ver'),old=
  ins.forEach(i=>{if(L0&&i.v==String(L0.v))return;if((s.releases||[]).some(r=>'r'+r.tag===i.v))return;const o=document.createElement('option');o.value=i.v;o.textContent='Game '+(i.game||'?')+(/^r/.test(i.v)?' (release)':' · '+fmtV(i.v));sel.appendChild(o)});
  if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='No version (offline)';sel.appendChild(o)}
  if([...sel.options].some(o=>o.value===old))sel.value=old;
- $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;$('bgu').checked=!!s.settings.bgUpd;$('ait').checked=!!s.settings.aiTest;
+ $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;$('bgu').checked=!!s.settings.bgUpd;$('ait').checked=!!s.settings.aiTest;$('aion').checked=!!s.settings.aiOnline;$('aik').style.display=s.settings.aiOnline?'flex':'none';document.querySelectorAll('#aik [data-k]').forEach(i=>i.value=(s.settings.aiKeys||{})[i.dataset.k]||'');
  const n=s.news||{};$('nv').textContent=L0?('Game '+(L0.game||'')+' · OS '+(L0.os||'')+' · build '+fmtV(L0.v)):'Offline';
  $('nl').innerHTML='';(n.items||NEWS).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('nl').appendChild(li)});
  $('upd').style.display=s.runtimeOld?'block':'none';
@@ -104,12 +109,16 @@ L.onState(render);L.state().then(render);
 // 🤖 Local AIs
 const MB=b=>b>=1e9?(b/1073741824).toFixed(2)+' GB':Math.round(b/1048576)+' MB';let AIS=null;
 async function aiDraw(){const a=AIS=await L.aiState();const el=$('ail');if(a.err){el.textContent='Could not load the AI list ('+a.err+'). Check your internet.';return}
- el.innerHTML=a.models.map(m=>'<label style="display:flex;gap:10px;align-items:flex-start;background:#160c2a;border:1px solid #2de2ff40;border-radius:10px;padding:10px"><input type="checkbox" data-id="'+m.id+'" '+(m.inst||m.def?'checked':'')+' '+(m.inst?'disabled':'')+' style="width:18px;height:18px;margin-top:2px"><div style="flex:1"><b>'+m.name+'</b> <small>· '+MB(m.size)+' · '+m.license+'</small><br><small style="opacity:.85">'+m.role+'</small></div>'+(m.inst?'<span style="color:#7dff5c;font-size:13px">✓ Installed <button class="btn" data-rm="'+m.id+'" style="padding:3px 8px;font-size:12px">Remove</button></span>':'')+'</label>').join('');
+ el.innerHTML=a.models.map(m=>'<label style="display:flex;gap:10px;align-items:flex-start;background:#160c2a;border:1px solid #2de2ff40;border-radius:10px;padding:10px"><input type="checkbox" data-id="'+m.id+'" '+(!m.lock&&(m.inst||m.def)?'checked':'')+' '+(m.inst||m.lock?'disabled':'')+' style="width:18px;height:18px;margin-top:2px"><div style="flex:1"><b>'+m.name+'</b> <small>· '+MB(m.size)+' · '+m.license+'</small><br><small style="opacity:.85">'+m.role+'</small>'+(m.lock?'<br><small style="color:#ffd27a">'+m.lock+'</small>':'')+'</div>'+(m.inst?'<span style="color:#7dff5c;font-size:13px">✓ Installed <button class="btn" data-rm="'+m.id+'" style="padding:3px 8px;font-size:12px">Remove</button></span>':'')+'</label>').join('');
  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async ev=>{ev.preventDefault();await L.aiRemove(b.dataset.rm);aiDraw()});
- $('aidl').disabled=a.busy||a.models.every(m=>m.inst);$('ais2').textContent=a.busy?'Downloading…':a.models.some(m=>m.inst)?'The game uses the installed AIs automatically.':''}
+ $('aidl').disabled=a.busy||a.models.every(m=>m.inst||m.lock);$('ais2').textContent=a.busy?'Downloading…':a.models.some(m=>m.inst)?'The game uses the installed AIs automatically.':''}
 $('ais').onclick=()=>{aiov.classList.add('on');aiDraw()};
 $('aidl').onclick=async()=>{const ids=[...document.querySelectorAll('#ail input[data-id]:checked:not(:disabled)')].map(i=>i.dataset.id);if(!ids.length)return;$('aidl').disabled=true;$('aip').style.display='block';
  try{await L.aiDownload(ids);$('ais2').textContent='✓ Installed. The game uses it next time it starts.'}catch(e){$('ais2').textContent='❌ '+String(e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'')}$('aip').style.display='none';aiDraw()};
 L.onAi(p=>{$('aipb').style.width=(100*p.got/p.tot).toFixed(1)+'%';$('ais2').textContent=p.done?'':'Downloading '+MB(p.got)+' / '+MB(p.tot)+' · '+String(p.file||'').split('/').pop()});
 $('ait').onchange=e=>L.set('aiTest',e.target.checked);
+
+$('aion').onchange=e=>{L.set('aiOnline',e.target.checked);$('aik').style.display=e.target.checked?'flex':'none'};
+document.querySelectorAll('#aik [data-k]').forEach(i=>i.onchange=()=>{const k={};document.querySelectorAll('#aik [data-k]').forEach(x=>{if(x.value.trim())k[x.dataset.k]=x.value.trim()});L.set('aiKeys',k)});
+document.querySelectorAll('#aik [data-t]').forEach(b=>b.onclick=async()=>{const i=document.querySelector('#aik [data-k="'+b.dataset.t+'"]');b.textContent='…';b.textContent=await L.aiOnTest(b.dataset.t,i?i.value.trim():'');setTimeout(()=>b.textContent='Test',4000)});
 </script></body></html>
