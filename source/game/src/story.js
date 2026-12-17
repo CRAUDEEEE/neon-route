@@ -85,10 +85,24 @@ let SM=null;const SIDE=()=>[
  {id:'cp',n:tr('🏁 Racha dos checkpoints','🏁 Checkpoint run'),d:tr('Passa por 4 pontos antes do tempo acabar','Hit 4 checkpoints before time runs out'),r:900},
  {id:'fuga',n:tr('🚓 Fuga','🚓 Getaway'),d:tr('Chega em 3 estrelas e despista a polícia','Reach 3 stars and lose the cops'),r:800}];
 function rnd(a){return a[Math.floor(Math.random()*a.length)]}
-function startSide(id){if(SM)return;const c=P.city.filter(Boolean);if(c.length<4&&id!=='fuga')return;const q=A.pos();
- if(id==='ent'||id==='taxi'){let a=rnd(c),b=rnd(c);for(let i=0;i<20&&(b===a||Math.hypot(a.x-b.x,a.z-b.z)<250);i++)b=rnd(c);SM={id,st:0,pts:[a,b],t:Math.round(Math.hypot(a.x-b.x,a.z-b.z)/11+40),tl:0}}
+function startSide(id,from){if(SM)return;const c=P.city.filter(Boolean);if(c.length<4&&id!=='fuga')return;const q=A.pos();
+ if(id==='ent'||id==='taxi'){let a=from||rnd(c),b=rnd(c);for(let i=0;i<20&&(b===a||Math.hypot(a.x-b.x,a.z-b.z)<250);i++)b=rnd(c);SM={id,st:0,pts:[a,b],t:Math.round(Math.hypot(a.x-b.x,a.z-b.z)/11+40),tl:0}}
  else if(id==='cp'){const pts=[];for(let i=0;i<4;i++)pts.push(rnd(c));SM={id,st:0,pts,t:0,tl:0};let tt=0,pv=q;for(const p of pts){tt+=Math.hypot(p.x-pv.x,p.z-pv.z)/14;pv=p}SM.t=Math.round(tt+30);SM.tl=SM.t}
  else SM={id,st:0,pts:[],t:180,tl:180};close();A.msg(SIDE().find(s=>s.id===id).n,'#3cf0ff',2.5);refresh()}
+// ---------- pontos no mapa: Mãe (M), entrega (📦 no mapa), o resto escondido (só o anel quando chega perto) ----------
+let SP=null,spL=null,spLock=null;
+function spLb(s){const t=s.id==='mae'?'👩 '+tr('Mãe','Mom'):SIDE().find(x=>x.id===s.id).n,lb=label(t,s.cs);lb.scale.set(7,1.75,1);lb.position.set(s.p.x,4.6,s.p.z);A.scene.add(lb);return lb}
+function spots(){if(SP)return SP;SP=[];const c=(P.city||[]).filter(Boolean),av=c.filter(p=>p!==P.mae&&p!==P.wsC&&p!==P.cli),ix=[2,5,9,13];
+ const mk=(id,p,col,cs,hid)=>{const ring=new T.Mesh(new T.RingGeometry(2.6,3.3,36).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.85,fog:false}));ring.position.set(p.x,.13,p.z);A.scene.add(ring);const s={id,p,hid,ring,cs};s.lb=spLb(s);SP.push(s)};
+ if(P.mae)mk('mae',P.mae,0xff3ec8,'#ff3ec8',false);
+ ['ent','taxi','cp','fuga'].forEach((id,i)=>{const p=av.length?av[Math.min(av.length-1,ix[i])]:null;if(p)mk(id,p,id==='ent'?0xffd23f:0xb06cff,id==='ent'?'#ffd23f':'#b06cff',id!=='ent')});spL=PT();return SP}
+function spTick(q){const L=spots();if(PT()!==spL){spL=PT();for(const s of L){A.scene.remove(s.lb);try{s.lb.material.map.dispose()}catch(e){}s.lb=spLb(s)}}
+ const pins=[];if(P.mae)pins.push({x:P.mae.x,z:P.mae.z,t:'M',c:'#ff3ec8'});
+ for(const s of L){const d=Math.hypot(q.x-s.p.x,q.z-s.p.z);let v=!MP.blind&&(s.id==='mae'?!S.on:!SM);if(v&&s.hid&&d>45)v=false;s.ring.visible=s.lb.visible=v;
+  if(s.id==='ent'&&v)pins.push({x:s.p.x,z:s.p.z,t:'📦',c:'#ffd23f'});
+  if(spLock===s.id&&d>15)spLock=null;
+  if(v&&d<4.2&&!spLock&&!panOpen){spLock=s.id;if(s.id==='mae'){A.msg('👩 '+tr('Casa da Mãe','Mom\'s place'),'#ff3ec8',2);open('mis')}else startSide(s.id,s.p)}}
+ if(A.pins)A.pins(pins)}
 function sideDone(ok){const s=SIDE().find(x=>x.id===SM.id);if(ok){A.cash(s.r);S.sd=(S.sd||0)+1;save();A.msg(tr('✅ Missão feita! +R$ ','✅ Job done! +$')+s.r,'#7dff5c',3)}else A.msg(tr('❌ Não deu tempo','❌ Out of time'),'#ff5a7a',3);SM=null;refresh()}
 function sideTick(dt,q){if(!SM)return;const s=SM;
  if(s.id==='fuga'){s.tl-=dt;if(s.st===0&&A.wanted()>=3)s.st=1;if(s.st===1&&A.wanted()===0)return sideDone(true);if(s.tl<=0)return sideDone(false);return}
@@ -345,11 +359,11 @@ function tick(dt){if(window.__rnOpenMP&&!panOpen){window.__rnOpenMP=0;open('mp')
  if(subT>0){subT-=dt;if(subT<=0)nextSub()}
  const q=A.pos(),c=A.car();if(c){const v=Math.abs(c.fwd())*3.6;if(v>ST.top)ST.top=Math.round(v);ST.km+=Math.abs(c.fwd())*dt/1000}
  const w=A.wanted();if(w>ST.mw)ST.mw=w;if(lastW>0&&w===0&&!A.arrested())ST.esc++;lastW=w;const cs=A.cash();if(cs>ST.cmax)ST.cmax=cs;
- if(!S.on){if(!S.hint){S.t0+=dt;if(S.t0>25){S.hint=1;S.t0=0;save();A.msg(tr('📖 J: começar a campanha (história da Mãe)','📖 J: start the campaign (Mom\'s story)'),'#ffd23f',4)}}}
+ if(!S.on){if(!S.hint){S.t0+=dt;if(S.t0>25){S.hint=1;S.t0=0;save();A.msg(tr('📖 Vai até o M no mapa (casa da Mãe) pra começar a história · ou J','📖 Drive to the M on the map (Mom\'s place) to start the story · or J'),'#ffd23f',5)}}}
  else if(S.ch===0){S.t0+=dt;if(S.t0>25&&P.mae){wc(tr('Filho, tô com uma tosse que não passa faz semanas... *cof* Passa aqui quando puder? 👩','Honey, I\'ve had a cough for weeks that won\'t go away... *cough* Can you come by? 👩'));A.msg('📱 '+tr('Mensagem da Mãe','Message from Mom'),'#ffd23f',3);go(1)}}
  else if(!(coop()&&NR==='G')){const ch=CH()[S.ch];if(ch&&ch.at&&!SM){if(ch.tm){chT+=dt;if(chT>ch.tm){A.msg(tr('🧊 O remédio esquentou... volta na farmácia.','🧊 The medicine warmed up... go back to the pharmacy.'),'#ff5a7a',3.5);go(4)}}if(((MP.blind?false:near(q,ch.at,ch.car?11:9))||(coop()&&others().some(m=>near({x:m.tx,z:m.tz},ch.at,ch.car?11:9))))&&subT<=0&&hintT<=0){hintT=2.5;chArrive(ch)}}}
  if(hintT>0)hintT-=dt;
- sideTick(dt,q);mpTick(dt);try{netTick(dt)}catch(e){}try{lbTick(dt)}catch(e){}try{rrTick(dt)}catch(e){}
+ sideTick(dt,q);try{spTick(q)}catch(e){console.error(e)}mpTick(dt);try{netTick(dt)}catch(e){}try{lbTick(dt)}catch(e){}try{rrTick(dt)}catch(e){}
  const wh=wsHere();if(wh){if(!(ST.ws&wh)){ST.ws|=wh}if(!panOpen&&(acc%2<dt))A.msg(tr('T: Oficina 🔧','T: Workshop 🔧'),'#3cf0ff',.9)}
  acc+=dt;if(acc>1){acc=0;achTick();objTick();if((stT+=1)>=10){stT=0;SV('rotaNeon.stats',ST)}}}
 function key(k){if(panOpen){if(k==='escape'||(k==='t'&&panOpen==='ws')||(k==='j'&&(panOpen==='mis'||panOpen==='ach'))||(k==='n'&&(panOpen==='mp'||panOpen==='sk'))){close();return true}return true}

@@ -39,7 +39,7 @@ async function refresh(force){const s=await window.state();const ns=JSON.stringi
  $('#lj').innerHTML=s.js.length?s.js.map(m=>item('m2',m)).join(''):'<div class="empty">Nenhum mod .js ainda</div>';
  $('#l1').innerHTML=(s.js1||[]).length?s.js1.map(m=>item('m1',m)).join(''):'<div class="empty">Nenhum mod .js ainda</div>';
  $('#lt').innerHTML=s.txt.length?s.txt.map(m=>item('md',m)).join(''):'<div class="empty">Nenhum mod definitivo ainda.<br>Cria um ali embaixo 👇</div>';
- document.querySelectorAll('.list .tg').forEach(e=>e.onclick=async()=>{const on=!e.classList.contains('on');await window.setMod(e.dataset.k,decodeURIComponent(e.dataset.n),on);toast(on?'✅ Ligado':'⏸️ Desligado');refresh(true);bootUI()})}
+ document.querySelectorAll('.list .tg').forEach(e=>e.onclick=async()=>{const on=!e.classList.contains('on');try{await window.setMod(e.dataset.k,decodeURIComponent(e.dataset.n),on);toast(on?'✅ Ligado':'⏸️ Desligado')}catch(er){toast('❌ Não deu pra '+(on?'ligar':'desligar')+': '+String(er).replace(/^Error: /,''))}refresh(true);bootUI()})}
 window.onBoot=st=>{$('#bt').textContent=st.on?'Desligar':'Ligar';$('#bt').className=st.on?'ghost':'';$('#pk').textContent='📦 Pré-carregado: '+st.js+' mod(s) .js + '+st.txt+' definitivo(s) · '+dt(st.t)};
 $('#bt').onclick=async()=>{const st=await window.bootState();const r=await window.setBoot(!st.on);bootUI(r);toast(r.on?'🧩 Mods vão rodar no próximo boot':'Mods desligados no próximo boot')};
 $('#rp').onclick=async()=>{bootUI(await window.bootState());toast('📦 Empacotado!')};

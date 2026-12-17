@@ -39,6 +39,9 @@ func list(dir, ext string) []ModInfo {
 		}
 		on := true
 		base := n
+		if offHas(n) {
+			on = false
+		}
 		if strings.HasSuffix(strings.ToLower(n), ext+".off") {
 			on = false
 			base = n[:len(n)-4]
@@ -73,19 +76,43 @@ func main() {
 			d = dirM1()
 		}
 		name = filepath.Base(name)
+		// lista "desligados.txt" na mods 2: o jogo pula esses mods mesmo se o Windows não deixar renomear
+		gen := ""
+		if k == "md" {
+			gen = strings.TrimSuffix(name, filepath.Ext(name)) + " (definitivo).js"
+		}
+		offSet(name, !on)
+		if gen != "" {
+			offSet(gen, !on)
+		}
 		a, b := filepath.Join(d, name+".off"), filepath.Join(d, name)
 		if !on {
 			a, b = b, a
 		}
-		if err := os.Rename(a, b); err != nil {
+		// Windows não renomeia por cima: se ficou uma cópia velha com o outro nome (ex.: o mod foi recriado
+		// enquanto tava desligado), a chavinha falhava e o mod continuava ligado. Agora apaga a velha antes.
+		if _, err := os.Stat(a); err != nil {
+			if _, e2 := os.Stat(b); e2 == nil {
+				doPack()
+				return nil // já tá no estado pedido
+			}
 			return err
+		}
+		os.Remove(b)
+		if err := os.Rename(a, b); err != nil {
+			doPack()
+			return nil // não renomeou (arquivo travado/sem permissão), mas a lista de desligados já resolve
 		}
 		// mod definitivo (.txt) desligado/ligado = o .js que ele gerou na mods 2 também
 		if k == "md" {
 			g := filepath.Join(dirM2(), strings.TrimSuffix(name, filepath.Ext(name))+" (definitivo).js")
 			if on {
-				os.Rename(g+".off", g)
-			} else {
+				if _, err := os.Stat(g + ".off"); err == nil {
+					os.Remove(g)
+					os.Rename(g+".off", g)
+				}
+			} else if _, err := os.Stat(g); err == nil {
+				os.Remove(g + ".off")
 				os.Rename(g, g+".off")
 			}
 		}
@@ -145,7 +172,12 @@ func main() {
 	w.Bind("writeJs", func(nm, js, src string) error {
 		nm = filepath.Base(nm)
 		os.MkdirAll(dirM2(), 0755)
-		if err := os.WriteFile(filepath.Join(dirM2(), nm+" (definitivo).js"), []byte(js), 0644); err != nil {
+		jp := filepath.Join(dirM2(), nm+" (definitivo).js")
+		if _, err := os.Stat(jp + ".off"); err == nil {
+			// desligado no gerenciador: atualiza a cópia desligada, não cria uma ligada do lado
+			jp += ".off"
+		}
+		if err := os.WriteFile(jp, []byte(js), 0644); err != nil {
 			return err
 		}
 		sv := filepath.Join(gameRoot(), "mod saves")
@@ -171,3 +203,4 @@ func main() {
 
 // "mods" folder: the game also runs the .js mods in it
 func dirM1() string { return filepath.Join(gameRoot(), "mods") }
+

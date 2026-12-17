@@ -147,14 +147,14 @@ func bootOn() bool {
 	return err == nil
 }
 
-func isReadme(n string) bool { l := strings.ToLower(n); return l == "leia.txt" || l == "readme.txt" || l == "ligado.txt" }
+func isReadme(n string) bool { l := strings.ToLower(n); return l == "leia.txt" || l == "readme.txt" || l == "ligado.txt" || l == "desligados.txt" }
 
 func readDir(dir, ext string) map[string]Item {
 	out := map[string]Item{}
 	es, _ := os.ReadDir(dir)
 	for _, e := range es {
 		n := e.Name()
-		if e.IsDir() || !strings.EqualFold(filepath.Ext(n), ext) || isReadme(n) {
+		if e.IsDir() || !strings.EqualFold(filepath.Ext(n), ext) || isReadme(n) || offHas(n) {
 			continue
 		}
 		b, err := os.ReadFile(filepath.Join(dir, n))
@@ -403,4 +403,42 @@ func moveInto(o, n string) {
 			moveInto(a, b)
 		}
 	}
+}
+
+func offFile() string { return filepath.Join(dirM2(), "desligados.txt") }
+
+func offRead() []string {
+	b, _ := os.ReadFile(offFile())
+	out := []string{}
+	for _, l := range strings.Split(strings.ReplaceAll(string(b), "\r", ""), "\n") {
+		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "#") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func offHas(n string) bool {
+	n = strings.TrimSuffix(n, ".off")
+	for _, l := range offRead() {
+		if strings.EqualFold(l, n) {
+			return true
+		}
+	}
+	return false
+}
+
+func offSet(n string, off bool) {
+	n = strings.TrimSuffix(n, ".off")
+	l := []string{}
+	for _, x := range offRead() {
+		if !strings.EqualFold(x, n) {
+			l = append(l, x)
+		}
+	}
+	if off {
+		l = append(l, n)
+	}
+	os.MkdirAll(dirM2(), 0755)
+	os.WriteFile(offFile(), []byte("# mods desligados pelo Gerenciador (o jogo pula esses). Apaga uma linha pra religar.\r\n"+strings.Join(l, "\r\n")+"\r\n"), 0644)
 }
