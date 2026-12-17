@@ -155,6 +155,8 @@ func main() {
 		return nil
 	})
 	w.Bind("aiMod", func(orders string) aiAns { return localAI(orders) })
+	// IA do jogo (aba Local AIs do launcher ou Online AI): roda quando o jogo abre pelo launcher e converte os .txt
+	w.Bind("gameAI", func() bool { _, err := os.Stat(filepath.Join(gameRoot(), "local ais", "runtime", "rnai.js")); return err == nil })
 	w.Bind("modTestStart", func() map[string]interface{} { return mtStart() })
 	w.Bind("modTestStatus", func() map[string]interface{} { return mtSnap() })
 	w.Bind("knowledge", func() string {

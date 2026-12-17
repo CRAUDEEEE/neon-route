@@ -58,6 +58,9 @@ $('#sv').onclick=async()=>{const n=$('#nn').value.trim(),t=$('#tt').value.trim()
  const a2N=r.a2?' · 🧠 algoritmo 2 ajudou em '+r.a2:'';
  try{await window.writeJs(n,r.js,t)}catch(e){return say('❌ Não deu pra criar o .js: '+String(e).replace(/^Error: /,'')+' · código E-JS','#ff5c7a')}
  $('#nn').value='';$('#tt').value='';refresh(true);bootUI();
+ let gai=false;try{gai=window.gameAI&&await window.gameAI()}catch(e){}
+ if(!r.ok&&gai)return say('🤖 Os algoritmos 1 e 2 não entenderam "'+n+'". O mod tá salvo: a IA do jogo (Local AIs) tenta de novo quando tu abrir o jogo pelo launcher.'+aiN,'#8ff9ff');
+ if(r.bad&&gai)aiN+=' · 🤖 a IA do jogo tenta o resto quando tu abrir o jogo pelo launcher';
  if(!r.ok)return say('❌ Erro de algoritmo: nem o algoritmo 1, nem o 2'+(window.aiMod?', nem a IA local':'')+' entenderam "'+n+'". Usa as frases de exemplo ali em cima.'+aiN,'#ff5c7a');
  say((r.bad?'⚠️ Mod "'+n+'" criado: '+r.ok+' ordem(ns) funcionando, '+r.bad+' não entendi.':'✅ Mod "'+n+'" criado e funcionando: '+r.ok+' ordem(ns).')+a2N+aiN,r.bad?'#ffd23f':'#7dff5c')}finally{B.disabled=false}};
 // 🧠 algoritmo (mesmo do jogo, baixado do GitHub): converte os .txt mesmo com o jogo fechado
