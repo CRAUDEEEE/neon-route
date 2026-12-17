@@ -190,9 +190,13 @@ module.exports=function(C){
     if(!MT&&!process.argv.includes('--force_high_performance_gpu')&&!process.env.RN_HP){process.env.RN_HP='1';app.relaunch({args:process.argv.slice(1).concat(['--force_high_performance_gpu'])});app.exit(0);return}}
   if(MT)return modTest();
   if(VAN){const ins=installed().filter(o=>!/^r/.test(o.v));const g=ins[0]||installed()[0];if(g){S.keepOpen=false;play(g.v);refresh().then(async s=>{try{if(latest&&!installed().some(i=>i.v===String(latest.v)))await download()}catch(e){}});return}}
-  win=new BrowserWindow({width:1100,height:660,minWidth:900,minHeight:560,backgroundColor:'#090414',autoHideMenuBar:true,title:'Neon Route Launcher',icon:path.join(C.dir,'icon.png'),
+  // lê a tela no boot: a janela nunca passa da área livre (sem barra de tarefas) e, se ficar menor que o layout, tudo é reduzido (zoom) pra caber
+  const WA=(()=>{try{return require('electron').screen.getPrimaryDisplay().workAreaSize}catch(e){return{width:1920,height:1080}}})();
+  const WW=Math.min(1100,WA.width-24),WH=Math.min(660,WA.height-24);
+  win=new BrowserWindow({width:WW,height:WH,minWidth:Math.min(900,WW),minHeight:Math.min(560,WH),center:true,backgroundColor:'#090414',autoHideMenuBar:true,title:'Neon Route Launcher',icon:path.join(C.dir,'icon.png'),
     webPreferences:{preload:path.join(C.dir,'preload-ui.js'),contextIsolation:true,sandbox:false}});
   win.setMenu(null);win.loadFile(path.join(C.dir,'ui.html'));
+  {const fit=()=>{if(!win)return;const [w,h]=win.getContentSize();const z=Math.max(.5,Math.min(1,w/900,h/560));win.webContents.setZoomFactor(z)};win.webContents.on('did-finish-load',fit);win.on('resize',fit)}
   win.on('closed',()=>{win=null;if(!game)quitSoon()});
   refresh().then(s=>win&&win.webContents.send('st',s));
 };
