@@ -1204,6 +1204,7 @@ O QUE ELE ENTENDE (exemplos):
   falling cubes 100    /  falling balls
   say "hello world"
   teleport me home
+  kaique turns into a car in whatcraude profile pictures  /  kaique's profile picture is a cat
   kaique is a bear      /  i am a cat   (bear, panda, cat, dog, pig, frog, fox, rabbit, robot)
   keep car gas always on its current   (gasolina congelada pra sempre, salva na mods save)
   dial 777 to give me 5000 money   (cria código de cheat novo no telefone)
@@ -1244,6 +1245,12 @@ function enAct(l){const n=enNums(l)[0];
 function enMod(txt,name){const setup=[],tick=[],keys=[],stops=[],bad=[],fx=new Set();let car=null,fuel=false,ghostCar=false;
  const lines=txt.split(/\r?\n|;|\.(?!\d)/).map(s=>s.trim()).filter(s=>s&&!/^(#|\/\/)/.test(s));
  for(const raw of lines){const l=raw.toLowerCase().replace(/\s+/g,' ');let ok=false;const ns=enNums(l),n=ns[0];
+  // foto de perfil: "kaique turns into a car in whatcraude profile pictures", "kaique's profile picture is a car", "change kaique's pfp to a cat"
+  {const EM={car:'🚗',cars:'🚗',motorcycle:'🏍️',bike:'🏍️',moto:'🏍️',truck:'🚚',bus:'🚌',police:'🚓',taxi:'🚕',rocket:'🚀',plane:'✈️',cat:'🐱',dog:'🐶',bear:'🐻',panda:'🐼',pig:'🐷',frog:'🐸',fox:'🦊',rabbit:'🐰',bunny:'🐰',monkey:'🐵',lion:'🦁',tiger:'🐯',cow:'🐮',horse:'🐴',unicorn:'🦄',dragon:'🐉',shark:'🦈',robot:'🤖',ghost:'👻',alien:'👽',clown:'🤡',skull:'💀',poop:'💩',devil:'😈',angel:'😇',cowboy:'🤠',king:'🤴',queen:'👸',ninja:'🥷',pizza:'🍕',burger:'🍔',banana:'🍌',fire:'🔥',star:'⭐',heart:'❤️',money:'💰',crown:'👑',sun:'☀️',moon:'🌙',rainbow:'🌈',flower:'🌸',tree:'🌳',ball:'⚽',duck:'🦆',chicken:'🐔',penguin:'🐧',snake:'🐍'};
+   const PF='(?:profile )?(?:pictures?|pics?|photos?|avatars?|icons?|pfps?)';let q,who=null,w=null;
+   if((q=l.match(new RegExp('^(.+?) (?:turns? into|becomes?|is|are|changes? (?:in)?to|as) (?:an? |the )?([a-z]+)(?: emoji)? (?:in|on|at) (?:the |his |her |their |my )?(?:[a-z]+ )?'+PF+'(?: on [a-z]+)?$')))){who=q[1];w=q[2]}
+   else if((q=l.match(new RegExp("^(?:make |set |change |turn )?(.+?)(?:'s|s'|’s)? (?:whatcraude |whatscraude |insta(?:craude)? |instagram |whatsapp )?"+PF+'(?: on [a-z]+)? (?:is|are|becomes?|turns? into|to|into|=|as|with) (?:an? |the )?([a-z]+)(?: emoji)?$')))){who=q[1];w=q[2]}
+   if(who&&w&&EM[w]){who=enFix(who.replace(/^(the|a|an|my) /,'').trim());const k=/^(i|me|my|myself)$/.test(who)?'você':who;setup.push("rn.foto("+JSON.stringify(k)+",'"+EM[w]+"');");setup.push("rn.msg('🖼️ "+k.replace(/'/g,'')+" agora é "+EM[w]+" nas fotos de perfil');");continue}}
   // "X is a bear", "turn X into a cat", "make X giant", "X is red", "X goes 500 km/h": X = kaique, eu, ou qualquer coisa do jogo (procura ao vivo)
   {const AN={bear:'bear',bears:'bear',panda:'panda',pandas:'panda',cat:'cat',cats:'cat',kitten:'cat',dog:'dog',dogs:'dog',puppy:'dog',pig:'pig',pigs:'pig',frog:'frog',frogs:'frog',fox:'fox',foxes:'fox',rabbit:'rabbit',bunny:'rabbit',rabbits:'rabbit',robot:'robot',robots:'robot',human:'',normal:'',person:''};
    const CL={red:0xff2a2a,blue:0x2a6bff,green:0x2aff5a,yellow:0xffe02a,pink:0xff3ec8,purple:0x9a3cff,orange:0xff8a2a,black:0x111111,white:0xf4f4f4,gold:0xffc83c,cyan:0x3cf0ff,gray:0x888888,grey:0x888888,brown:0x6b4423};
@@ -1415,7 +1422,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'7.1',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'7.2',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}

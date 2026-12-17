@@ -341,7 +341,7 @@ const PI=Math.PI;
 // ---------- avatares desenhados (OS 2.0): rostinhos em vez de bolinha colorida ----------
 const AVK=new Map();
 function hsh(u){let h=7;for(const ch of u)h=(h*31+ch.charCodeAt(0))>>>0;return h}
-function avatar(u){const md=window.__rnMods&&window.__rnMods.av&&window.__rnMods.av(u);if(md)return md;if(AVK.has(u))return AVK.get(u);const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');let s=hsh(u)%233280;const r=()=>((s=(s*9301+49297)%233280)/233280);
+function avatar(u){{const f=fotoDe(u);if(f){const kk='\u0001'+f;if(AVK.has(kk))return AVK.get(kk);const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.fillStyle='#1b1030';g.fillRect(0,0,96,96);g.font='64px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(f,48,54);const d=c.toDataURL('image/png');AVK.set(kk,d);return d}}const md=window.__rnMods&&window.__rnMods.av&&window.__rnMods.av(u);if(md)return md;if(AVK.has(u))return AVK.get(u);const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');let s=hsh(u)%233280;const r=()=>((s=(s*9301+49297)%233280)/233280);
  const bc=AVC[hsh(u)%AVC.length],gr=g.createLinearGradient(0,0,96,96);gr.addColorStop(0,bc);gr.addColorStop(1,'#1a0a2a');g.fillStyle=gr;g.fillRect(0,0,96,96);
  const sk=['#f1c8a5','#d9a27a','#b57a52','#8a5636','#5e3a22'][r()*5|0],hr=['#120a06','#3a2214','#7a4a1c','#d8b25a','#c0392b','#2a2a2a'][r()*6|0],sh=['#2a3a6a','#ff3ec8','#3cf0ff','#ffd23f','#7dff5c','#222','#fff'][r()*7|0];
  if(u==='você'){g.fillStyle='#2a1a40';g.beginPath();g.ellipse(48,106,38,28,0,0,7);g.fill();g.fillStyle='#ff3ec8';g.fillRect(30,82,36,24)}
@@ -1138,6 +1138,9 @@ const WXI={sol:['☀️',T('Tempo bom','Clear'),T('Sol entre as nuvens, sinal es
 let noteCur=null;
 // ================= WhatCraude (Full): mensagens com os contatos, que respondem com a IA dos comentarios =================
 const wcHM=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+// fotos de perfil trocadas por mod (só enquanto o mod tá ligado, não salva)
+const FOTO={};function fotoDe(n){n=String(n||'').toLowerCase();for(const k in FOTO)if(n.includes(k))return FOTO[k];return null}
+function wcIco(n,c){return fotoDe(n)||c.ic}
 function wcC(name,ic){PS.wc=PS.wc||{};return PS.wc[name]||(PS.wc[name]={ic:ic||'🙂',m:[],un:0})}
 function wcPush(name,ic,t,me){try{window.__rnLearn&&window.__rnLearn(name,'contact',me?'gets your WhatCraude messages':'replies on WhatCraude')}catch(e){}const c=wcC(name,ic);c.m.push({me:me?1:0,t,h:wcHM()});if(c.m.length>80)c.m.splice(0,c.m.length-80);c.d=Date.now();const here=open&&cur==='sett'&&wcOpen===name;if(!me&&!here){c.un=(c.un||0)+1;toastMsg('💬','<b>'+esc(name)+'</b>: '+esc(t))}saveP();if(here&&wcPaint)wcPaint()}
 let wcOpen=null,wcPaint=null;
@@ -1231,10 +1234,10 @@ function wcRefund(name,v){if(!api.cash||v<=0)return false;api.cash(v);bkLog('Pix
 function wcAgo(d){const s=(Date.now()-d)/1000;return s<90?'agora há pouco':s<3600?'faz '+Math.round(s/60)+' min':s<86400?'faz '+Math.round(s/3600)+' h':'faz '+Math.round(s/86400)+' dia(s)'}
 function wcApp(who){show('sett');const H=V.sett;wcOpen=null;wcPaint=null;PS.wc=PS.wc||{};
  if(!who){const L=Object.entries(PS.wc).sort((a,b)=>(b[1].d||0)-(a[1].d||0));const ks=pixKeys().filter(c=>!PS.wc[c[1]]);
-  H.innerHTML=`<div class="bar"><button class="bk">‹</button>${ic.wc.replace('<svg','<svg style="width:28px;height:28px"')} WhatCraude</div><div class="scroll wcl">${L.length?L.map(([n,c])=>{const l=c.m[c.m.length-1];return`<div class="wcr" data-n="${esc(n)}"><i>${c.ic}</i><div><b>${esc(n)}</b><small>${l?(l.me?'Você: ':'')+esc(l.t):''}</small></div>${c.un?`<em>${c.un}</em>`:`<small style="opacity:.5">${l?l.h:''}</small>`}</div>`}).join(''):`<p class="bnone">${T('Nenhuma conversa ainda. Escolhe alguém aqui embaixo pra mandar mensagem!','No chats yet. Pick someone below!')}</p>`}<div class="wcsec">${T('Nova conversa','New chat')}</div>${ks.map(c=>`<div class="wcr" data-n="${esc(c[1])}" data-i="${c[0]}"><i>${c[0]}</i><div><b>${esc(c[1])}</b><small>${esc(c[2])}</small></div></div>`).join('')}</div>`;
+  H.innerHTML=`<div class="bar"><button class="bk">‹</button>${ic.wc.replace('<svg','<svg style="width:28px;height:28px"')} WhatCraude</div><div class="scroll wcl">${L.length?L.map(([n,c])=>{const l=c.m[c.m.length-1];return`<div class="wcr" data-n="${esc(n)}"><i>${wcIco(n,c)}</i><div><b>${esc(n)}</b><small>${l?(l.me?'Você: ':'')+esc(l.t):''}</small></div>${c.un?`<em>${c.un}</em>`:`<small style="opacity:.5">${l?l.h:''}</small>`}</div>`}).join(''):`<p class="bnone">${T('Nenhuma conversa ainda. Escolhe alguém aqui embaixo pra mandar mensagem!','No chats yet. Pick someone below!')}</p>`}<div class="wcsec">${T('Nova conversa','New chat')}</div>${ks.map(c=>`<div class="wcr" data-n="${esc(c[1])}" data-i="${c[0]}"><i>${c[0]}</i><div><b>${esc(c[1])}</b><small>${esc(c[2])}</small></div></div>`).join('')}</div>`;
   H.querySelector('.bk').onclick=()=>{api.sfx('tap');home()};H.querySelectorAll('.wcr').forEach(el=>el.onclick=()=>{api.sfx('tap');const n=el.dataset.n;wcC(n,el.dataset.i);wcApp(n)});return}
  const c=wcC(who);c.un=0;saveP();wcOpen=who;
- H.innerHTML=`<div class="crbox"><div class="bar"><button class="bk">‹</button><span style="font-size:22px">${c.ic}</span> ${esc(who)}</div><div class="crw"></div><div class="cri"><input placeholder="${T('Mensagem…','Message…')}" maxlength="160"><button>➤</button></div></div>`;
+ H.innerHTML=`<div class="crbox"><div class="bar"><button class="bk">‹</button><span style="font-size:22px">${wcIco(who,c)}</span> ${esc(who)}</div><div class="crw"></div><div class="cri"><input placeholder="${T('Mensagem…','Message…')}" maxlength="160"><button>➤</button></div></div>`;
  const w=H.querySelector('.crw'),inp=H.querySelector('input');let typing=false;
  wcPaint=()=>{if(!w.isConnected)return;w.innerHTML=c.m.map(m=>`<div class="crm ${m.me?'wcme':'ai'}">${esc(m.t)}<small>${m.h||''}</small></div>`).join('')+(typing?'<div class="crm ai">digitando…</div>':'');w.scrollTop=w.scrollHeight};wcPaint();
  const send=t=>{t=(t||'').trim();if(!t)return;inp.value='';api.sfx('tap');wcPush(who,c.ic,t,1);wcPaint();typing=true;setTimeout(()=>{if(wcOpen===who)wcPaint()},350);
@@ -1767,6 +1770,6 @@ return{
  refresh(){if(open&&cur==='mo')morube()},
  hz:phz,mirror,tvLost,
  camRect(){if(!open||state!=='on'||cur!=='cam')return null;const v=V.cam.querySelector('.vf');return v?v.getBoundingClientRect():null},cam(){return{selfie:camSel,yaw:camLk[0],pitch:camLk[1]}},wantShot(){return !!shotCb},shot(img){const f=shotCb;shotCb=null;if(f)f(img)},
- kq(t){addPost({u:'kaique_motos',t,quiet:0})},kqWc(t){if(!FULLP)return;const c=wcC('Kaique','🏍️');wcPush('Kaique',c.ic,t,0)},wcMsg(n,ic,t){if(!FULLP)return;const c=wcC(n,ic);wcPush(n,c.ic,t,0)},recOn:()=>!!REC,recCv,recSize:()=>REC?[REC.c.width,REC.c.height]:null,recFps:()=>REC?REC.fps:0
+ kq(t){addPost({u:'kaique_motos',t,quiet:0})},kqWc(t){if(!FULLP)return;const c=wcC('Kaique','🏍️');wcPush('Kaique',c.ic,t,0)},modFoto(who,ic){who=String(who||'').toLowerCase().trim();if(!who)return;if(ic)FOTO[who]=String(ic);else delete FOTO[who];},wcMsg(n,ic,t){if(!FULLP)return;const c=wcC(n,ic);wcPush(n,c.ic,t,0)},recOn:()=>!!REC,recCv,recSize:()=>REC?[REC.c.width,REC.c.height]:null,recFps:()=>REC?REC.fps:0
 };
 }

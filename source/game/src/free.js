@@ -1724,6 +1724,7 @@ function modRun(fm,name,code){modStop(name);if(code==null)return true;const M={t
     const b=bicho(k),bb=new THREE.Box3().setFromObject(o),sz=new THREE.Vector3();bb.getSize(sz);const sc=1/Math.max(1e-3,o.scale.x);b.scale.setScalar(sc*(a.v?1:Math.max(.4,Math.min(3,sz.y/1.7))));b.position.set(0,a.v?(bb.max.y-o.position.y)*sc:0,0);if(!a.v)o.traverse(m=>{if(m.isMesh&&m!==b)m.visible=false});o.add(b);o.userData.anG=b;o.userData.anB=k}},
   pintar:(alvo,cor)=>{for(const a of[].concat(alvo||[])){const o=a.o||a;if(!o||!o.isObject3D||o.userData.cor===cor)continue;o.userData.cor=cor;o.traverse(m=>{if(m.isMesh&&m.material&&m.material.color&&!(o.userData.anG&&o.userData.anG.getObjectById(m.id))){if(!m.userData.mc){m.material=m.material.clone();m.userData.mc=1}m.material.color.setHex(cor)}})}},
   tamanho:(alvo,n)=>{for(const a of[].concat(alvo||[])){const o=a.o||a;if(!o||!o.isObject3D||o.userData.tam===n)continue;const b=o.userData.tam||1;o.scale.multiplyScalar(n/b);o.userData.tam=n}},
+  foto:(quem,ic)=>{try{phone&&phone.modFoto&&phone.modFoto(quem,ic)}catch(e){}if(ic)M.stops.push(()=>{try{phone&&phone.modFoto&&phone.modFoto(quem,null)}catch(e){}})},
   velocidadeDe:(alvo,kmh)=>{for(const a of[].concat(alvo||[]))if(a.v){a.v.max=kmh/3.6;a.v.acc=Math.max(a.v.acc,a.v.max/3)}}};
  try{new Function('rn',code)(rn);msg('🧩 mod ligado: '+name,'#7dff5c',2);return true}catch(e){console.error('mod '+name,e);msg('❌ mod '+name+': '+e.message,'#ff5c7a',4);modStop(name);return false}}
 
