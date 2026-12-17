@@ -1,13 +1,7 @@
-## Neon Route 7.7
+## Neon Route 7.8
 
-**Missions on the map**
-- Mom's place has an **M** pin on the minimap and the big map (M). Drive into the pink ring to open the story (EN and PT-BR).
-- The express delivery job has a 📦 pin; drive into its ring to start it.
-- The ride-share, checkpoint and getaway jobs are hidden: no pin, their ring and name only appear when you get close.
-
-**Mods**
-- Turning a mod off now undoes what it changed (speed, powers, car speed, color, size, animal skins, weather).
-- Mod Manager switches also write `mods 2/desligados.txt`; the game skips every mod listed there, even when Windows refuses to rename the file.
-
-**Tools 3.7**
-- Mod Manager switches no longer fail when an old copy of the mod exists or the file is locked.
+**💡 Optimized lighting** (Graphics → Optimized lighting, off by default)
+- Street lamps become a 4-sided light pyramid with a light texture, plus a soft light texture on the ground. No real lights, so it costs almost nothing, even in alleys full of lamps.
+- Cars light up where the lamp's (invisible) pyramid touches them, mostly on the roof and hood. It's done in the car's shader with the 8 nearest lamps, so there are no real lights and no extra shadows.
+- While it's on, it overrides lighting mods (for example "luz do poste realista"): their real lights are switched off, then come back when you turn the setting off.
+- Not available with the WebGPU renderer (the pyramids still show there, but cars aren't lit).
