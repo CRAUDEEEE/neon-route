@@ -3,7 +3,7 @@
 // 2) gives the game a real folder next to the launcher (exdata, mods, maps...) with no folder picker and no browser storage tricks
 const fs=require('fs'),path=require('path');
 const arg=k=>(process.argv.find(x=>x.startsWith(k))||'').slice(k.length);
-const R=arg('--rn-r=')||'webgl2',ROOT=arg('--rn-d='),HID=arg('--rn-h=');
+const R=arg('--rn-r=')||'webgl2',ROOT=arg('--rn-d='),HID=arg('--rn-h='),LVER=arg('--rn-v=');
 try{localStorage.setItem('rotaNeon.gl1',R==='webgl1'?'1':'0');localStorage.setItem('rotaNeon.gpu',R==='webgpu'?'1':'0');localStorage.setItem('rotaNeon.launcher','1')}catch(e){}
 if(ROOT){
   const nf=()=>new DOMException('Not found','NotFoundError'),tm=()=>new DOMException('Type mismatch','TypeMismatchError');
@@ -24,6 +24,6 @@ if(ROOT){
     async resolve(h){if(!h||!h.p)return null;const r=path.relative(this.p,h.p);return r.startsWith('..')?null:r.split(path.sep).filter(Boolean)}
     async queryPermission(){return'granted'}async requestPermission(){return'granted'}async isSameEntry(o){return!!o&&o.p===this.p}}
   try{fs.mkdirSync(ROOT,{recursive:true})}catch(e){}
-  window.RNDesk={dir:ROOT,root:()=>new DH(ROOT,true),open:()=>{try{require('electron').shell.openPath(ROOT)}catch(e){}}};
+  window.RNDesk={v:LVER||'',dir:ROOT,root:()=>new DH(ROOT,true),open:()=>{try{require('electron').shell.openPath(ROOT)}catch(e){}}};
   window.showDirectoryPicker=async()=>new DH(ROOT,true);
 }

@@ -61,14 +61,15 @@ const NEWS=['Online NOW rooms: up to 10 friends, blind host','Campaign: "Mom\'s 
 const fmtV=v=>{v=String(v);return v.length>=12?v.slice(0,4)+'-'+v.slice(4,6)+'-'+v.slice(6,8)+' '+v.slice(8,10)+':'+v.slice(10,12):v};
 function render(s){S=s;const L0=s.latest,ins=s.installed;const sel=$('ver'),old=sel.value;sel.innerHTML='';
  if(L0){const o=document.createElement('option');o.value='latest';o.textContent='Latest · Game '+(L0.game||'?')+(ins.some(i=>i.v==String(L0.v))?'':' (not downloaded)');sel.appendChild(o)}
- ins.forEach(i=>{if(L0&&i.v==String(L0.v))return;const o=document.createElement('option');o.value=i.v;o.textContent='Game '+(i.game||'?')+' · '+fmtV(i.v);sel.appendChild(o)});
+ (s.releases||[]).forEach(r=>{const o=document.createElement('option');o.value='r'+r.tag;o.textContent='Game '+r.tag+' (release)'+(ins.some(i=>i.v==='r'+r.tag)?'':' · not downloaded');sel.appendChild(o)});
+ ins.forEach(i=>{if(L0&&i.v==String(L0.v))return;if((s.releases||[]).some(r=>'r'+r.tag===i.v))return;const o=document.createElement('option');o.value=i.v;o.textContent='Game '+(i.game||'?')+(/^r/.test(i.v)?' (release)':' · '+fmtV(i.v));sel.appendChild(o)});
  if(!sel.options.length){const o=document.createElement('option');o.value='';o.textContent='No version (offline)';sel.appendChild(o)}
  if([...sel.options].some(o=>o.value===old))sel.value=old;
  $('ren').value=s.settings.renderer;$('be').value=s.settings.backend;$('ko').checked=!!s.settings.keepOpen;
  const n=s.news||{};$('nv').textContent=L0?('Game '+(L0.game||'')+' · OS '+(L0.os||'')+' · build '+fmtV(L0.v)):'Offline';
  $('nl').innerHTML='';(n.items||NEWS).forEach(t=>{const li=document.createElement('li');li.textContent=t;$('nl').appendChild(li)});
  $('upd').style.display=s.runtimeOld?'block':'none';
- $('inst').textContent=ins.length?ins.map(i=>'Game '+(i.game||'?')+' ('+fmtV(i.v)+')').join(', '):'none yet';
+ $('inst').textContent=ins.length?ins.map(i=>'Game '+(i.game||'?')+(/^r/.test(i.v)?' (release)':' ('+fmtV(i.v)+')')).join(', '):'none yet';
  $('dd').textContent=s.dataDir||'';$('tv').textContent='v'+s.launcher;$('lv').textContent='v'+s.launcher+' · engine '+s.runtime+' · '+s.platform;
  if(s.settings.renderer==='webgpu'&&s.gpu&&/disabled|unavailable/.test(s.gpu.webgpu||''))note('WebGPU is not available on this GPU. Use WebGL 2.0.');
  else note(s.online?(s.status&&s.status!=='offline'?s.status:'Ready · launcher v'+s.launcher):'Offline: you can play downloaded versions');
@@ -80,10 +81,10 @@ function note(t){$('st').textContent=t}
 $('ver').onchange=upd;$('ren').onchange=e=>L.set('renderer',e.target.value);$('ko').onchange=e=>L.set('keepOpen',e.target.checked);
 $('be').onchange=async e=>{const r=await L.set('backend',e.target.value);if(r.restart)$('rsr').style.display='flex'};
 $('fold').onclick=()=>L.open('folder');$('cfg').onclick=()=>$('ov').classList.add('on');$('web').onclick=()=>L.open('browser');
-async function dl(){if(busy)return;busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
- const r=await L.download();busy=false;$('pb').style.width='0';
+async function dl(rv){if(busy)return;busy=true;const g=$('go');g.disabled=true;g.textContent='0%';note('Downloading game…');
+ const r=await L.download(rv);busy=false;$('pb').style.width='0';
  if(r.err){note('❌ '+r.err);upd();return}render(r.s);note('✅ Up to date! Press PLAY')}
-$('go').onclick=async()=>{const v=cur();if(!v)return;if(have(v)){note('Starting game…');const r=await L.play(v);if(r.err)note('❌ '+r.err);return}dl()};
+$('go').onclick=async()=>{const v=cur();if(!v)return;if(have(v)){note('Starting game…');const r=await L.play(v);if(r.err)note('❌ '+r.err);return}dl(/^r/.test(v)?v:undefined)};
 // auto-update: a new game version downloads by itself as soon as the launcher sees it
 let autoV='';function autoUpd(s){if(!s.online||!s.latest||busy)return;const v=String(s.latest.v);if(have(v)||autoV===v)return;autoV=v;$('ver').value='latest';note('New version found, updating…');dl()}
 L.onProg(p=>{const k=p.tot?Math.min(1,p.got/p.tot):0;$('pb').style.width=(k*100).toFixed(1)+'%';$('go').textContent=Math.floor(k*100)+'%';note('Downloading… '+(p.got/1048576).toFixed(1)+' / '+(p.tot/1048576).toFixed(1)+' MB')});

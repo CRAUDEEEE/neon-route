@@ -4,7 +4,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: [release/version.txt, source/launcher/**, downloads/Rota-Neon-Android.apk]
+    paths: [release/version.txt, release/backfill.txt, source/launcher/**, downloads/Rota-Neon-Android.apk]
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-go@v5
         with: { go-version: stable }
       - name: Build launchers
@@ -29,6 +30,8 @@ jobs:
           (cd source/launcher/stub && ~/go/bin/go-winres make --in winres.json --arch amd64 && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-H=windowsgui -s -w" -o "Neon Route Launcher.exe" .)
           GOWINRES=~/go/bin/go-winres sh source/launcher/package.sh el/win32-x64.zip el/linux-x64.zip out
           cp downloads/Rota-Neon-Android.apk out/Neon-Route-Android.apk
+          # the game itself: the launcher lists every release as a game version the player can pick
+          cp "$(python3 -c 'import json;print(json.load(open("versao.json"))["file"])')" out/Neon-Route-Game.html
           ls -la out
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -36,7 +39,10 @@ jobs:
           V="v$(cat release/version.txt)"
           if gh release view "$V" >/dev/null 2>&1; then gh release upload "$V" out/* --clobber
           else gh release create "$V" out/* --title "Neon Route ${V#v}" --notes-file release/notes.md --latest; fi
-          # Keep only the newest release: delete older releases (and their tags)
-          for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
-            [ "$t" = "$V" ] || gh release delete "$t" --yes --cleanup-tag
+          # Every release stays (each one = a game version in the launcher). Old releases listed in release/backfill.txt are rebuilt if missing.
+          grep -v '^#' release/backfill.txt | while read -r BV BC BF; do
+            [ -n "$BV" ] || continue; T="v$BV"; mkdir -p "bf/$BV"; git show "$BC:$BF" > "bf/$BV/Neon-Route-Game.html"
+            if ! gh release view "$T" >/dev/null 2>&1; then
+              gh release create "$T" "bf/$BV/Neon-Route-Game.html" --target "$(git rev-parse "$BC")" --title "Neon Route $BV" --notes "Game $BV. Pick it in the launcher (VERSION list) or download the .html and open it in a browser." --latest=false
+            elif ! gh release view "$T" --json assets -q '.assets[].name' | grep -qx Neon-Route-Game.html; then gh release upload "$T" "bf/$BV/Neon-Route-Game.html"; fi
           done
