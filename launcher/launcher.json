@@ -1,9 +1,9 @@
 {
- "v": "1.4.0",
+ "v": "1.5.0",
  "files": {
   "icon.png": "db205466156e64e0586fea54ff0fe47d46058231ff3032b4dc83e5680939daab",
-  "main.js": "baf044c9bc659fb9583a80a5f80f25a1cb6e132c3a62a5d2d766c63111e9317e",
-  "preload-game.js": "ce12944c83a4e4cda5f724440bb96c591940d112ab4f55a48cc725bd516e3654",
+  "main.js": "88404b9df610fe9306a047719e68de86a9793f2d359d28683ca425d106d8d027",
+  "preload-game.js": "622afdac2bbe9bb9f9fcb4e6338b6348893e618d9e271b938e4966c5d68ef657",
   "preload-ui.js": "452ea3ce5fe95e7383754a51c35d9d0ca045eb32e8d1a4b1dc323eba156d5d35",
   "ui.html": "cb285c0e60d5c5cbb45bad9138a9d5efc84054cc11a7c6f01dcf2e776adf9cf3"
  },

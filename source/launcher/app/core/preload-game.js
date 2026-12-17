@@ -4,6 +4,8 @@
 const fs=require('fs'),path=require('path');
 const arg=k=>(process.argv.find(x=>x.startsWith(k))||'').slice(k.length);
 const R=arg('--rn-r=')||'webgl2',ROOT=arg('--rn-d='),HID=arg('--rn-h='),LVER=arg('--rn-v=');
+// "Neon Route - Vanilla Game" shortcut: game without mods
+if(arg('--rn-vanilla=')==='1')try{sessionStorage.setItem('rnModsOff','1')}catch(e){}
 try{localStorage.setItem('rotaNeon.gl1',R==='webgl1'?'1':'0');localStorage.setItem('rotaNeon.gpu',R==='webgpu'?'1':'0');localStorage.setItem('rotaNeon.launcher','1')}catch(e){}
 if(ROOT){
   const nf=()=>new DOMException('Not found','NotFoundError'),tm=()=>new DOMException('Type mismatch','TypeMismatchError');
@@ -42,7 +44,7 @@ if(TST){const T=JSON.parse(Buffer.from(TST,'base64').toString('utf8'));const {ip
   addEventListener('error',e=>{const st=(e.error&&e.error.stack)||e.message||'';GE.push(String(st).slice(0,200));if(/anonymous|Function|eval/.test(st))errs.push(String(st).slice(0,600))});
   const fin=o=>{if(done)return;done=true;ipcRenderer.send('modtest',Object.assign({needs:NEED,frames:Math.round(VT/(1000/60)),ticks:window.__rnT|0,loopErr:LE.slice(0,2)},o))};
   const G=n=>{try{return(0,eval)(n)}catch(e){return undefined}};
-  const KEYS=['w','a','s','d','w','w',' ','Shift','e','f','q','r','ArrowUp','ArrowLeft','ArrowRight'];
+  const KEYS=['w','a','s','d','w','w',' ','Shift','e','ArrowUp','ArrowLeft','ArrowRight'];
   const kev=(t,k)=>{const code=k===' '?'Space':k==='Shift'?'ShiftLeft':k.length>1?k:'Key'+k.toUpperCase();const ev=new KeyboardEvent(t,{key:k,code,bubbles:true,cancelable:true});(document.activeElement||document.body).dispatchEvent(ev)};
   const click=()=>{const x=Math.random()*innerWidth,y=Math.random()*innerHeight,el=document.elementFromPoint(x,y)||document.body;if(el.closest&&el.closest('a,[data-ext]'))return;for(const t of['mousedown','mouseup','click'])el.dispatchEvent(new MouseEvent(t,{clientX:x,clientY:y,bubbles:true,cancelable:true,button:0}))};
   addEventListener('load',()=>{let t0=Date.now(),step=0,started=0,frames0=0;
@@ -53,9 +55,9 @@ if(TST){const T=JSON.parse(Buffer.from(TST,'base64').toString('utf8'));const {ip
         try{F.modRun('__probe','rn.tick(()=>{window.__rnT=(window.__rnT||0)+1})')}catch(e){}let ok=false;try{ok=F.modRun(nm,T.code)}catch(e){errs.push(String(e&&e.stack||e))}
         if(!ok){clearInterval(iv);return fin({ok:false,err:errs[0]||'the mod did not load'})}return}
       // menus/popups (first-run screens, pause) must not stop the game during the test
-      if(step++%25===0)try{const fm=G('freeMenu');if(typeof fm==='function')fm(false);else if(F.setMenu)F.setMenu(false)}catch(e){}
+      if(step++%5===0)try{const fm=G('freeMenu');if(typeof fm==='function')fm(false);else if(F.setMenu)F.setMenu(false)}catch(e){}
       // ~20 s of game time with random keys + clicks
       if(!process.env.RN_MT_NOINPUT)for(let i=0;i<6;i++){const k=KEYS[Math.random()*KEYS.length|0];kev('keydown',k);setTimeout(()=>kev('keyup',k),Math.random()*30)}click();
       if(errs.length){clearInterval(iv);return fin({ok:false,err:errs[0]})}
-      if(VT-frames0>20000){clearInterval(iv);try{F.modRun(nm,null)}catch(e){}setTimeout(()=>fin(errs.length?{ok:false,err:errs[0]}:{ok:true}),50)}},2)})}
+      if(VT-frames0>20000&&((window.__rnT|0)>=300||VT-frames0>90000)){clearInterval(iv);try{F.modRun(nm,null)}catch(e){}setTimeout(()=>fin(errs.length?{ok:false,err:errs[0]}:{ok:true}),50)}},2)})}
 

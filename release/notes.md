@@ -1,7 +1,7 @@
-Neon Route 6.4 · Launcher 1.4 · Tools 3.0
+Neon Route 6.5 · Launcher 1.5
 
-- 🐞 **Debug: test mods** (Mod Manager → ⚙ Settings): runs the game hidden and very fast (no video, no NPCs or cars unless the mod uses them), tests each mod alone in a test save and tells you if it works.
-- 🛠 Tools button now opens the `tools` folder (downloads Mod Manager + Map Converter by itself if missing).
-- 📄 New button: Releases (every game version) + README.
-
-Windows SmartScreen? Click **More info → Run anyway**.
+- 🧩 **Mods always on**: every `.js` in `mods 2` (and now also `mods`) and every permanent mod loads by itself. No config needed.
+- 🍦 New desktop shortcut **"Neon Route - Vanilla Game"**: opens the game straight away with no mods.
+- ⚡ **Smart updates**: the launcher downloads only the parts of the game that changed and reuses the rest. Saves, videos, photos, mods and maps are never touched.
+- 🐞 Debug mod test is more reliable (keeps the game running the whole test).
+- "(PC)" removed from the menu.
