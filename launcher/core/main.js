@@ -71,6 +71,9 @@ module.exports=function(C){
     if(game&&!game.isDestroyed()){game.focus();return}
     game=new BrowserWindow({width:1280,height:720,show:false,backgroundColor:'#000',autoHideMenuBar:true,title:'Neon Route',icon:path.join(C.dir,'icon.png'),
       webPreferences:{preload:path.join(C.dir,'preload-game.js'),additionalArguments:['--rn-r='+S.renderer,'--rn-d='+ROOT,'--rn-h='+HID,'--rn-v='+C.v].concat(VAN?['--rn-vanilla=1']:[]),sandbox:false,contextIsolation:false,backgroundThrottling:false}});
+    // minimized = frozen: no audio, no rendering, ~0 CPU/GPU (the game's own pause), back on restore
+    const zz=on=>{try{if(!game||game.isDestroyed())return;game.webContents.setAudioMuted(on);game.webContents.setBackgroundThrottling(on);game.webContents.executeJavaScript(on?'try{sysPause()}catch(e){}':'try{sysResume()}catch(e){}',true).catch(()=>{})}catch(e){}};
+    game.on('minimize',()=>zz(true));game.on('restore',()=>zz(false));game.on('hide',()=>zz(true));
     game.setMenu(null);game.webContents.session.setPermissionCheckHandler(()=>true);game.webContents.session.setPermissionRequestHandler((w,p,cb)=>cb(true));game.maximize();game.once('ready-to-show',()=>game.show());
     game.webContents.setWindowOpenHandler(({url})=>{if(/^https?:/.test(url))shell.openExternal(url);return{action:'deny'}});
     game.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){game.setFullScreen(!game.isFullScreen());e.preventDefault()}});
