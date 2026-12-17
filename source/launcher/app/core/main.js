@@ -1,5 +1,5 @@
 // Neon Route Launcher core (auto-updated from GitHub Pages)
-const {app,BrowserWindow,ipcMain,shell,net}=require('electron');const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const {app,BrowserWindow,ipcMain,shell,net,dialog}=require('electron');const fs=require('fs'),path=require('path'),crypto=require('crypto');
 module.exports=function(C){
   const {UD,PAGES,get,cmp}=C;
   // "debug" mod test (Mod Manager -> Settings): --modtest=<mod.js> [--modtest-out=<result.json>]
@@ -100,6 +100,12 @@ module.exports=function(C){
     game.webContents.setWindowOpenHandler(({url})=>{if(/^https?:/.test(url))shell.openExternal(url);return{action:'deny'}});
     game.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&i.key==='F11'){game.setFullScreen(!game.isFullScreen());e.preventDefault()}});
     game.loadFile(f,{hash:S.renderer==='webgl1'?'gl1':''});
+    // 🐞 crash/trava do jogo: grava o motivo e os ultimos erros em "crash log.txt" na pasta do jogo e mostra uma caixa com o codigo
+    {const errs=[];const CL=path.join(ROOT,'crash log.txt');const put=(t)=>{try{fs.appendFileSync(CL,'['+new Date().toISOString()+'] launcher '+C.v+' · '+t+'\r\n'+errs.slice(-15).join('\r\n')+'\r\n\r\n')}catch(e){}};
+     game.webContents.on('console-message',(e,lv,msg,line,src)=>{if(lv>=2){errs.push('  '+String(msg).slice(0,300)+' ('+String(src).split('/').pop()+':'+line+')');if(errs.length>40)errs.shift()}});
+     game.webContents.on('render-process-gone',(e,d)=>{const code='CRASH-'+String(d&&d.reason||'?').toUpperCase()+'-'+(d&&d.exitCode);put(code);try{dialog.showMessageBox({type:'error',title:'Neon Route',message:'The game closed unexpectedly ('+code+').',detail:'Details were saved to "crash log.txt" in the game folder. Send that file to the developer.'})}catch(x){}try{game.close()}catch(x){}});
+     game.on('unresponsive',()=>put('FROZEN (window not responding)'));
+     if(!global.__rnCPG){global.__rnCPG=1;app.on('child-process-gone',(e,d)=>{if(d&&d.type==='GPU')put('GPU-PROCESS-'+String(d.reason).toUpperCase()+'-'+d.exitCode)})}}
     game.on('closed',()=>{game=null;if(win&&!win.isDestroyed()){win.show();win.webContents.send('st',state())}else quitSoon()});
     // launcher closes when the game opens (frees its memory/GPU); closing the game quits
     if(!S.keepOpen&&win){const w=win;win=null;w.destroy()}}
