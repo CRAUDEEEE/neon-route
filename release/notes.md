@@ -1,3 +1,4 @@
-## Neon Route 8.5
+## Neon Route 8.6
 
-- Removed dynamic resolution. The image no longer shrinks by itself when FPS drops, and the option is gone from Graphics.
+- Graphics settings are now saved when you close the Graphics panel. Before, only each option change was saved.
+- Small cleanup in the race mode pause code (no gameplay change).

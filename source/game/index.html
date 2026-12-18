@@ -637,7 +637,6 @@ addEventListener('keydown',e=>{
  if(state==='play'){
   if(k==='p'||k==='P'||k==='Escape'){e.preventDefault();setUserPause(!userPaused);return}
   if(userPaused)return;
-  if(userPaused)return;
   if(e.repeat)return;
   if(k==='ArrowLeft'||k==='a'||k==='A')steer(-1);
   else if(k==='ArrowRight'||k==='d'||k==='D')steer(1);
@@ -716,7 +715,7 @@ function renderGfx(){
 }
 let gfxFrom='menu';
 function openGfx(from){gfxFrom=from;renderGfx();show('gfx',1);$('gfx').scrollTop=0;$('gBack').focus({preventScroll:true})}
-function closeGfx(){show('gfx',0);if(gfxFrom==='free')$('fCont').focus()}
+function closeGfx(){save();show('gfx',0);if(gfxFrom==='free')$('fCont').focus()}
 $('bGfx').onclick=()=>{initAudio();openGfx('menu')};$('fGfx').onclick=()=>openGfx('free');$('gBack').onclick=closeGfx;
 if(typeof FULL!=='undefined')setTimeout(()=>{const b=$('fReset');if(b)b.onclick=()=>{if(FM&&FM.resetArea)FM.resetArea();freeMenu(false)}},0);
 function freeMenu(on){show('fMenu',on);if(on)renderAud();if(FM)FM.setMenu(on);if(on)$('fCont').focus()}
@@ -1585,7 +1584,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'8.5',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'8.6',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
