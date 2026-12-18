@@ -1,9 +1,8 @@
-## Neon Route 8.2 - The story ending
+## Neon Route 8.3 - New areas: Mountains, Airport, Port
 
-- **"Mom's cough" now has a real ending.** After the 3 visits there are 2 new chapters:
-  - **Chapter 7, last checkup:** drive Mom to the Neon Clinic for her final result.
-  - **Chapter 8, the surprise:** go back to Mom's place.
-- **Final cutscene:** a party with Mom, Dr. Ines and Mr. Jorge, a cinematic camera with black bars, and fireworks over the city. It ends with credits that show your stats (km driven, top speed, police escapes).
-- The +$2,000 story reward and the "Never gave up" achievement now come at the very end.
-- In co-op, everyone in the room sees the cutscene.
-- If you had already finished the story, you can now play the 2 new chapters as an epilogue.
+The city wall now has 3 open gates, and a ring road outside the wall links the 3 new areas:
+- **Mountains (west gate):** a winding road through purple mountains and pine forests, with street lights. At the top there is the **Mountain Lookout** (MIRANTE DA SERRA) with benches and a neon sign.
+- **Airport (north gate):** a 2.3 km runway with edge lights, the AEROPORTO NEON terminal, a parking lot, a control tower and 3 parked jets. A plane takes off about every 90 seconds.
+- **Port (south gate):** a dock with sea water, 3 gantry cranes, 2 moored container ships, a container yard, warehouses and a lighthouse.
+- The map and minimap show the new areas, roads, mountains and icons. The old in-city port district is now called "DOCAS" on the map.
+- Police can't use the new roads as easily, so the mountains are a good escape route.
