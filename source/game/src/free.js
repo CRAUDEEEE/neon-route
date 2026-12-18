@@ -1016,7 +1016,8 @@ function updPolice(dt){
   const close=nc&&(inCar?nd<11&&player.v.length()<3:nd<8);
   if(!arrest){if(close){bustT+=dt;if(bustT>(inCar?3:1.8))startArrest(nc)}else bustT=Math.max(0,bustT-dt*1.5)}}
  else{bustT=0}
- H.siren(wanted>0&&nearest<400?clamp(1-nearest/220,0,1)*.5:0);
+ H.siren(wanted>0&&nearest<400?clamp(1-nearest/220,0,1)*.5:0,nearest);
+ if(H.traffic){G.trT=(G.trT||0)-dt;if(G.trT<=0){G.trT=.2;const yw=inCar?player.yaw:foot.yaw,[rx,rz]=rightOf(yw),L=[];for(const t of traffic){const dx=t.x-pp.x,dz=t.z-pp.y,d=Math.hypot(dx,dz);if(d<45)L.push([d,Math.abs(t.sp||0),(dx*rx+dz*rz)/(d||1)])}for(const c of police){const dx=c.p.x-pp.x,dz=c.p.y-pp.y,d=Math.hypot(dx,dz);if(d<45&&c!==player)L.push([d,c.v.length(),(dx*rx+dz*rz)/(d||1)])}L.sort((a,b)=>a[0]-b[0]);H.traffic(G.indoor?[]:L.slice(0,3))}}
 }
 const rightOf=y=>[-Math.cos(y),Math.sin(y)];
 function startArrest(c){
@@ -1810,12 +1811,13 @@ function update(dt){dt*=ZC2.ts;lampLitTick();if(G.blind){if(inCar)enterExit();if
    if(player.wp>1.42){player.wp=0;player.pv=0;bikeFall();return}
    if(player.wp>.2)str*=.45}
   const si=player.step(dt,thr,brk,str,k(' ')),imp=Math.max(si,carHits(player,dt));player.sync();if(si>14&&!(player.barrImp>10))crime(1,'wall');
-  if(imp>14){H.sfx('crash');shake=.6}else if(imp>5){H.sfx('smash');shake=.25}
+  if(imp>14){H.sfx('crash');shake=.6}else if(imp>5){H.sfx('smash');shake=.25}if(imp>5&&H.hit)H.hit(imp);
+  if(H.tire){const[rx,rz]=rightOf(player.yaw),lat=Math.abs(player.v.x*rx+player.v.y*rz),sp=player.v.length();H.tire(player.bike?0:Math.max(clamp((lat-2.2)/7,0,1),brk&&sp>9?clamp((sp-9)/25,0,.6):0))}
   if(player.barrImp>10){shake=.8;if(wanted<5){wanted=5;evade=0;crimeCD=2.5;}}player.barrImp=0;
   const fx=player.fx,fz=player.fz;headSpot.position.set(player.p.x+fx*2.4,1.1,player.p.y+fz*2.4);headSpot.target.position.set(player.p.x+fx*20,0,player.p.y+fz*20);headSpot.visible=true;
-  H.engine(rpmOf(player.fwd(),player.bike));seatFoot();{const vh=!player.voxCar;if(foot.r.m.visible!==vh)foot.r.m.visible=vh}
+  H.engine(rpmOf(player.fwd(),player.bike),player.bike?4:player.cop?3:player.max>55?1:[0,2,3][((player.col??0)>>>0)%3]);seatFoot();{const vh=!player.voxCar;if(foot.r.m.visible!==vh)foot.r.m.visible=vh}
   const sp=Math.abs(player.fwd());foot.expr=wanted>0?'scared':sp>28?'cool':hornT>0?'talk':'happy';
- }else{if(!foot.r.m.visible)foot.r.m.visible=true;if(!arrest)stepFoot(dt);headSpot.visible=false;H.engine(null);if(!arrest)foot.expr=wanted>0?'scared':hornT>0?'talk':'happy';foot.r.m.rotation.z=0}
+ }else{if(!foot.r.m.visible)foot.r.m.visible=true;if(!arrest)stepFoot(dt);headSpot.visible=false;H.engine(null);if(H.tire)H.tire(0);if(!arrest)foot.expr=wanted>0?'scared':hornT>0?'talk':'happy';foot.r.m.rotation.z=0}
  hornT-=dt;tickFace(foot,dt);foot.look=Math.sin(time*.7)*.5;
  for(const c of police)if(!c.ghost)carHits(c,dt);
  if(FULL)indoorTick();const skipW=FULL&&G.indoor;
