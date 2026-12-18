@@ -981,11 +981,62 @@ function resetArea(){wanted=0;evade=0;cleanT=0;reportT=0;crimeCD=0;bustT=0;arres
  for(let i=peds.length-1;i>=0;i--){const o=peds[i];if(!o.cop&&(o.perm||o.guard||o.fixed))continue;if(o.r){o.r.m.visible=false;RIGS.push(o.r);o.r=null}peds.splice(i,1)}
  const L=G.lot;if(L)for(let i=parked.length-1;i>=0;i--){const o=parked[i];if(o===G.myCar||o.mine||o===player||inGar(o.p.x,o.p.y))continue;if(o.p.x>L.x0-45&&o.p.x<L.x1+45&&o.p.y>L.z0-45&&o.p.y<L.z1+45){if(o.m&&o.m.parent)scene.remove(o.m);parked.splice(i,1)}}
  popT=2;msg(PTL()?'🧹 Arredores resetados':'🧹 Surroundings reset','#7dff5c',2);H.sfx('coin')}
+/* ---------- POLICIA ESPERTA (8.1): helicoptero com holofote (3+ estrelas), cercos na rua a frente (4+), fuga em becos ---------- */
+const HELI={m:null,cone:null,disc:null,p:new THREE.Vector3(0,60,0),v:new THREE.Vector2(),sp:new THREE.Vector2(),on:0,sees:0,lk:null,search:0,out:0};
+function heliMesh(){const g=new THREE.Group(),M=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0}),B=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o};
+ const bd=M(0x1c2a5a),wh=M(0xe8ecf4),gl=M(0x0a1830,0x0a2a50),dk=M(0x222228);
+ B(2.4,2,4.6,bd,0,0,0);B(2.42,.5,4.62,wh,0,-.4,0);B(2.2,1.3,1.6,gl,0,.25,2.2);B(.5,.5,5.2,bd,0,.4,-4.6);B(.15,1.6,1,wh,0,1,-7.1);
+ for(const s of[-1,1]){B(.15,.15,4.4,dk,s*1.1,-1.55,0);B(.12,.6,.12,dk,s*1.1,-1.2,1.2);B(.12,.6,.12,dk,s*1.1,-1.2,-1.2)}
+ const rot=new THREE.Group();rot.position.set(0,1.35,0);const rm=M(0x111114);for(const a of[0,PI/2]){const b=new THREE.Mesh(new THREE.BoxGeometry(12,.08,.45),rm);b.rotation.y=a;rot.add(b)}g.add(rot);
+ const tr=new THREE.Group();tr.position.set(.2,1.1,-7);for(const a of[0,PI/2]){const b=new THREE.Mesh(new THREE.BoxGeometry(.06,1.8,.2),rm);b.rotation.x=a;tr.add(b)}g.add(tr);
+ const lr=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.3),new THREE.MeshBasicMaterial({color:0xff2040})),lb=new THREE.Mesh(new THREE.BoxGeometry(.3,.2,.3),new THREE.MeshBasicMaterial({color:0x2060ff}));lr.position.set(-.8,1.05,-.6);lb.position.set(.8,1.05,-.6);g.add(lr,lb);
+ g.userData={rot,tr,lr,lb};g.traverse(o=>{o.castShadow=false;o.frustumCulled=false});return g}
+function heliSpot(){const cm=new THREE.MeshBasicMaterial({color:0xfff2c8,transparent:true,opacity:.11,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false});
+ const cone=new THREE.Mesh(new THREE.CylinderGeometry(.06,1,1,20,1,true).translate(0,-.5,0),cm);cone.frustumCulled=false;
+ const disc=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:radialTex(),color:0xfff0c8,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));disc.frustumCulled=false;return[cone,disc]}
+// beco = fora da pista, dentro da quadra e nao numa praca aberta (o helicoptero nao enxerga entre os predios)
+function inAlley(x,z){const dx=Math.abs(x-Math.round(x/CELL)*CELL),dz=Math.abs(z-Math.round(z/CELL)*CELL);if(Math.min(dx,dz)<HALF+1.5)return false;if(x<0||z<0||x>SIZE||z>SIZEZ)return false;
+ for(const p of G.parks)if(Math.abs(x-p[0])<p[2]/2+1&&Math.abs(z-p[1])<p[2]/2+1)return false;return true}
+function heliTick(dt,pp,cov){const H_=HELI,want=wanted>=3&&!G.indoor&&!arrest;
+ if(want&&!H_.m){H_.m=heliMesh();[H_.cone,H_.disc]=heliSpot();scene.add(H_.m,H_.cone,H_.disc);const a=Math.random()*PI*2;H_.p.set(pp.x+Math.sin(a)*260,70,pp.y+Math.cos(a)*260);H_.v.set(0,0);H_.sp.set(pp.x,pp.y);H_.out=0;H_.lk=null;
+  msg(PTL()?'🚁 Helicóptero da polícia! Some num beco':'🚁 Police chopper! Hide in an alley','#ff8f8f',2)}
+ if(!H_.m){H_.sees=0;return}
+ const m=H_.m,u=m.userData;
+ if(!want){H_.out+=dt;H_.p.y+=dt*8;H_.v.multiplyScalar(1+dt*.4);H_.p.x+=H_.v.x*dt;H_.p.z+=H_.v.y*dt;if(H_.out>9){scene.remove(m,H_.cone,H_.disc);H_.m=null;H_.sees=0;H_.cone.geometry.dispose();return}}
+ else{H_.out=0;const hd=Math.hypot(H_.p.x-pp.x,H_.p.z-pp.y);
+  const seeNow=!cov&&hd<95;if(seeNow){H_.lk=[pp.x,pp.y];H_.search=0}else H_.search+=dt;
+  let tx,tz;if(seeNow||!H_.lk){tx=pp.x;tz=pp.y}else{const a=H_.search*.6;tx=H_.lk[0]+Math.sin(a)*35;tz=H_.lk[1]+Math.cos(a*1.3)*35}
+  // trava a perseguicao se voce sumir por muito tempo: vai chegando perto de onde voce esta (a central avisa)
+  if(H_.search>14&&!cov){H_.lk=[pp.x,pp.y];H_.search=8}
+  const ax=tx-H_.p.x,az=tz-H_.p.z,ad=Math.hypot(ax,az)||1,vmax=34,dv=Math.min(vmax,ad*.9);H_.v.x+=(ax/ad*dv-H_.v.x)*Math.min(1,dt*1.2);H_.v.y+=(az/ad*dv-H_.v.y)*Math.min(1,dt*1.2);
+  H_.p.x+=H_.v.x*dt;H_.p.z+=H_.v.y*dt;const dn=district(Math.floor(H_.p.x/CELL),Math.floor(H_.p.z/CELL))==='downtown'?165:52;H_.p.y+=(dn-H_.p.y)*Math.min(1,dt*.5);
+  const sx=seeNow?pp.x:tx,sz=seeNow?pp.y:tz;H_.sp.x+=(sx-H_.sp.x)*Math.min(1,dt*(seeNow?3:1.2));H_.sp.y+=(sz-H_.sp.y)*Math.min(1,dt*(seeNow?3:1.2));
+  H_.sees=seeNow?1:0}
+ m.position.copy(H_.p);const yw=Math.atan2(H_.v.x,H_.v.y),sp=H_.v.length();m.rotation.set(Math.min(.25,sp*.008),0,0);m.rotation.y=yw;m.rotation.order='YXZ';
+ u.rot.rotation.y+=dt*38;u.tr.rotation.x+=dt*45;const on=(time*3|0)%2;u.lr.visible=!!on;u.lb.visible=!on;
+ const c=H_.cone,d=H_.disc,ex=H_.sp.x-H_.p.x,ey=-H_.p.y+.2,ez=H_.sp.y-H_.p.z,L=Math.hypot(ex,ey,ez),R=6.5;c.visible=d.visible=H_.out<1;
+ c.position.set(H_.p.x,H_.p.y-1.4,H_.p.z);c.quaternion.setFromUnitVectors(_hUp,_hDir.set(ex,ey,ez).normalize().negate());c.scale.set(R,L,R);c.material.opacity=(H_.sees?.08:.045)*clamp((Math.hypot(camera.position.x-H_.sp.x,camera.position.z-H_.sp.y)-4)/18,.15,1);
+ d.position.set(H_.sp.x,.25,H_.sp.y);d.scale.set(R*2.6,1,R*2.6);d.material.opacity=H_.sees?.75:.45;
+ if(H.heli){const hd=Math.hypot(H_.p.x-pp.x,H_.p.z-pp.y,H_.p.y),[rx,rz]=rightOf(inCar?player.yaw:foot.yaw);H.heli(G.indoor?0:clamp(1-hd/260,0,1),((H_.p.x-pp.x)*rx+(H_.p.z-pp.y)*rz)/(hd||1))}}
+const _hUp=new THREE.Vector3(0,1,0),_hDir=new THREE.Vector3();window.__heli=HELI;window.__inAlley=inAlley;window.__heliCam=()=>{camera.position.set(HELI.p.x+14,HELI.p.y+4,HELI.p.z+22);camera.lookAt(HELI.p.x,HELI.p.y-8,HELI.p.z);camera.updateMatrixWorld();renderer.render(scene,camera);return renderer.domElement.toDataURL("image/png")};window.__rb=y=>{if(y!=null)foot.yaw=y;return roadBlock(pp2())};window.__parks=()=>G.parks;window.__polDbg=()=>({w:wanted,ev:+evade.toFixed(1),n:police.length,rb:police.filter(c=>c.rb).length,seen:G.polSeen,cov:inAlley(pp2().x,pp2().y),p:[pp2().x|0,pp2().y|0]});
+// cerco: 2-3 viaturas atravessadas na pista, um cruzamento a sua frente
+let blockT=12;
+function roadBlock(pp){const yw=inCar?player.yaw:foot.yaw,fx=Math.sin(yw),fz=Math.cos(yw),ci=Math.round(pp.x/CELL),cj=Math.round(pp.y/CELL),onX=Math.abs(pp.y-cj*CELL)<HALF+2,onZ=Math.abs(pp.x-ci*CELL)<HALF+2;
+ let alongX=onX&&(!onZ||Math.abs(fx)>Math.abs(fz)),pts,ry;if(!onX&&!onZ)return false;const f=alongX?fx:fz;if(Math.abs(f)<.3)return false;const sg=Math.sign(f),offs=wanted>=5?[-5.4,0,5.4]:[-4.4,4.4];
+ if(alongX){const i=ci+sg*2;if(i<0||i>NX)return false;const x=i*CELL-sg*(HALF+7);ry=0;pts=offs.map(o=>[x,cj*CELL+o])}
+ else{const j=cj+sg*2;if(j<0||j>NZ)return false;const z=j*CELL-sg*(HALF+7);ry=PI/2;pts=offs.map(o=>[ci*CELL+o,z])}
+ if(Math.hypot(pts[0][0]-pp.x,pts[0][1]-pp.y)<70)return false;
+ for(const[x,z]of pts){const m=carMesh(0,'police');scene.add(m);const v=new Veh(m,40,22);v.p.set(x,z);v.yaw=ry+(Math.random()-.5)*.25;v.re=0;v.rb=1;v.sync&&v.sync();police.push(v)}
+ msg(PTL()?'🚧 Cerco policial à frente!':'🚧 Police roadblock ahead!','#ffb04a',2);return true}
 function updPolice(dt){
  const pp=pp2(),pv=inCar?player.v:foot.vel;
- const want=wanted===0?0:Math.min(6,wanted+(wanted>=3?1:0));
- if(!arrest&&police.length<want&&Math.random()<dt*1.5)spawnPolice();
- let nearest=1e9;
+ const cov=inAlley(pp.x,pp.y);heliTick(dt,pp,cov);
+ const want=wanted===0?0:Math.min(6,wanted+(wanted>=3?1:0)),nCh=police.reduce((n,c)=>n+(c.rb?0:1),0);
+ if(!arrest&&nCh<want&&Math.random()<dt*1.5)spawnPolice();
+ if(wanted>=4&&!arrest&&!G.indoor){blockT-=dt;if(blockT<=0)blockT=roadBlock(pp)?28:3}else blockT=Math.max(blockT,10);
+ // quem sabe onde voce esta: viatura perto (sem beco no meio) ou o helicoptero
+ const seenP=G.polSeen;if(seenP||!G.polLK)G.polLK=[pp.x,pp.y];const lk=G.polLK;
+ let nearest=1e9,seen=HELI.sees;
  for(let i=police.length-1;i>=0;i--){const c=police[i];const d=Math.hypot(c.p.x-pp.x,c.p.y-pp.y);
   c.lost=wanted===0?(c.lost||0)+dt:0;if(!(arrest&&arrest.c===c)&&((wanted===0&&(d>45||c.lost>8))||d>SIMR+150||(d>SIMR+20&&!c.inV&&!c.m.parent))){scene.remove(c.m);police.splice(i,1);continue}
   c.ghost=d>SIMR&&!c.m.parent;// fora do raio e fora da tela: sem colisao
@@ -993,24 +1044,29 @@ function updPolice(dt){
   let thr=0,brk=0,str=0;
   if(wanted>0){
    c.re-=dt;let tx,tz;
-   if(d<45){tx=pp.x+pv.x*.4;tz=pp.y+pv.y*.4}
-   else{if(c.re<=0||!c.path.length){c.path=bfs(nearestNode(c.p.x,c.p.y),nearestNode(pp.x,pp.y));c.re=1}
+   if(c.rb){thr=0;brk=1;str=0}
+   else{
+   const sees=d<(cov?18:45);if(sees)seen=1;const gx=seenP||sees?pp.x:lk[0],gz=seenP||sees?pp.y:lk[1];
+   if(sees){tx=pp.x+pv.x*.4;tz=pp.y+pv.y*.4}
+   else if(Math.hypot(gx-c.p.x,gz-c.p.y)<14){c.srch=(c.srch||Math.random()*6)+dt;tx=gx+Math.sin(c.srch*.7)*30;tz=gz+Math.cos(c.srch*.5)*30}
+   else{if(c.re<=0||!c.path.length){c.path=bfs(nearestNode(c.p.x,c.p.y),nearestNode(gx,gz));c.re=1}
     let w=c.path[0];if(w){const p=nodeP(...w);if(Math.hypot(p[0]-c.p.x,p[1]-c.p.y)<10){c.path.shift();w=c.path[0]}}
-    if(w){[tx,tz]=nodeP(...w)}else{tx=pp.x;tz=pp.y}}
+    if(w){[tx,tz]=nodeP(...w)}else{tx=gx;tz=gz}}
    const des=Math.atan2(tx-c.p.x,tz-c.p.y),diff=wrapA(des-c.yaw),sp=c.fwd();
    str=clamp(-diff*2.2,-1,1);thr=Math.abs(diff)<1.3?1:.45;
    if(Math.abs(diff)>.8&&sp>17)brk=.7,thr=0;
    const psp=Math.hypot(pv.x,pv.y);if(psp<8&&d<18){thr=Math.min(thr,clamp((d-9)/9,0,1));if(d<11){thr=0;brk=Math.min(1,Math.abs(sp)*.15)}}
    if(c.rev>0){c.rev-=dt;thr=0;brk=1;str=-str}
    else if(thr>0&&Math.abs(sp)<1.5){c.stuck+=dt;if(c.stuck>1.3){c.rev=1.1;c.stuck=0}}else c.stuck=0;
-  }else{brk=1}
+  }}else{brk=1}
   if(arrest){thr=0;brk=1;str=0}
   c.step(dt,thr,brk,str,false);
   const on=(time*6|0)%2;c.m.userData.bar[0].visible=!!on;c.m.userData.bar[1].visible=!on;c.sync();
  }
  // nivel de procurado
  crimeCD-=dt;crashCD-=dt;if(wanted===0){cleanT+=dt;if(cleanT>20&&(crashN||pedN)){cleanT=0;crashN=Math.max(0,crashN-1);pedN=Math.max(0,pedN-1)}}
- if(wanted>0){if(nearest>85)evade+=dt;else evade=Math.max(0,evade-dt*2);
+ G.polSeen=seen;
+ if(wanted>0){if(!seen&&nearest>(cov?20:85))evade+=dt*(cov?1.6:1);else if(seen)evade=Math.max(0,evade-dt*2);
   if(evade>10){wanted=0;evade=0;clearCrimes()}
   let nc=null,nd=1e9;for(const c of police){const d=Math.hypot(c.p.x-pp.x,c.p.y-pp.y);if(d<nd){nd=d;nc=c}}
   const close=nc&&(inCar?nd<11&&player.v.length()<3:nd<8);
@@ -2003,7 +2059,7 @@ return{
   // compila os shaders aos poucos antes do 1o quadro: evita o "travadao" que faz o driver resetar a placa
   if(GPU&&!gpuReady){$('fLoad').classList.remove('hide');(gpuInit||Promise.resolve()).then(go,go);return}
   if(first&&renderer.compileAsync){setTimeout(()=>$('fLoad').classList.remove('hide'),0);renderer.compileAsync(scene,camera).then(go,go)}else go()},
- stop(){if(phone&&phone.open)phone.toggle();running=false;cancelAnimationFrame(raf);keys.clear();$('free').classList.add('hide');H.siren(0);H.engine(null)},
+ stop(){if(phone&&phone.open)phone.toggle();running=false;cancelAnimationFrame(raf);keys.clear();$('free').classList.add('hide');H.siren(0);H.engine(null);H.heli&&H.heli(0)},
  pause(){paused=true;cancelAnimationFrame(raf);keys.clear()},
  resume(){if(!running)return;paused=false;last=performance.now();raf=requestAnimationFrame(loop)},
  setMenu(on){menuOpen=on;keys.clear()},

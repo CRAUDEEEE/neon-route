@@ -1,8 +1,6 @@
-## Neon Route 8.0
+## Neon Route 8.1 - Smarter police
 
-**🔊 Real sound (all synthesized, no extra files)**
-- Engine with a profile per vehicle: muscle cars rumble low, fast cars scream, compact cars sound thin, police cars sound like a V6, bikes buzz. Gears and revs follow the gearbox.
-- Tires squeal when you slide or brake hard.
-- Crashes thump with a force that matches the hit, and big ones add breaking glass.
-- Sirens sound muffled when far away and get clear as the cops get close.
-- Nearby traffic and police engines play on the left or right, depending on where the car is.
+- **Police helicopter** (3+ stars): flies over you with a searchlight and keeps the cops on your trail while it can see you. Rotor sound is panned left/right.
+- **Roadblocks** (4+ stars): 2 police cars (3 at 5 stars) park across the road one block ahead of you. At 4 stars there is a gap in the middle.
+- **Alley escapes**: inside a block, between the buildings, the helicopter can't see you. Cops then search where they last saw you, and your stars drop 60% faster.
+- Cops that lose you drive to your last known position and search around it instead of always knowing where you are.
