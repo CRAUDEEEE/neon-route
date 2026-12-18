@@ -1,8 +1,6 @@
-## Neon Route 8.3 - New areas: Mountains, Airport, Port
+## Neon Route 8.4 - Performance
 
-The city wall now has 3 open gates, and a ring road outside the wall links the 3 new areas:
-- **Mountains (west gate):** a winding road through purple mountains and pine forests, with street lights. At the top there is the **Mountain Lookout** (MIRANTE DA SERRA) with benches and a neon sign.
-- **Airport (north gate):** a 2.3 km runway with edge lights, the AEROPORTO NEON terminal, a parking lot, a control tower and 3 parked jets. A plane takes off about every 90 seconds.
-- **Port (south gate):** a dock with sea water, 3 gantry cranes, 2 moored container ships, a container yard, warehouses and a lighthouse.
-- The map and minimap show the new areas, roads, mountains and icons. The old in-city port district is now called "DOCAS" on the map.
-- Police can't use the new roads as easily, so the mountains are a good escape route.
+- **Dynamic resolution (new option in Graphics):** when FPS drops, the image gets slightly smaller (down to 50%) and goes back up on its own when there is headroom. It is on by default on phones and tablets and off by default on PC.
+- **Lighter phone and tablet defaults:** on the first run on a touch device (no saved settings yet), the game starts with optimized lighting, no reflections, less traffic and fewer people, and a shorter draw distance. You can change all of these in Graphics.
+- **Faster opening:** the 4 embedded songs are no longer parsed as code at startup. Each one is read only when it plays.
+- **Faster world build:** the 3D clouds are calculated once and saved, so the next time you open the game they load ready-made.

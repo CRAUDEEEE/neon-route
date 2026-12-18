@@ -84,7 +84,10 @@ const traffic=[],peds=[],police=[],parked=[],coins=[];
 const FULL=!!H.full;// versao Full: casa, lojas, pracas, estacionados, assaltos. A normal: celular + ajuste de carros
 const STN=['Conveniência Lua 24h','Mercadinho Neon','Empório da Orla','Conveniência Coqueiro','Neon Market 24h','Quitanda Elétrica','Mini Mercado Pôr do Sol','Conveniência Maré Alta','Parada 24h','Mercado Palmeira','Conveniência Onda','Lojinha do Farol','Conveniência Brisa','Mercadinho Estrela','Conveniência Vila','Rota Market','Mercadinho do Píer','Conveniência Avenida'];
 const gps={wp:null,route:null,t:0};let player=null,foot=null,inCar=true,lampsPos=[],cashMesh=null,phone=null,pizza=0,pizzaBuff=0,reportT=0,job=null;const drops=[],pizzaT=[],snapQ=[],PRIGS=[];
-function noise3(){const N=48,C=6,cs=N/C,d=new Uint8Array(N*N*N);let sd=1337;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+function noise3(){const N=48,C=6,cs=N/C;let d=new Uint8Array(N*N*N);let sd=1337;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ // nuvens 3D: sempre o mesmo resultado (semente fixa), entao guarda pronto e nas proximas aberturas nao recalcula (abre mais rapido)
+ const tex=()=>{const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t};
+ try{const c=localStorage.getItem('rotaNeon.n3v1');if(c){const b=atob(c);if(b.length===d.length){for(let i=0;i<b.length;i++)d[i]=b.charCodeAt(i);return tex()}}}catch(e){}
  const pt=new Float32Array(C*C*C*3);for(let i=0;i<pt.length;i++)pt[i]=R();
  const L=[4,8,16],lat=L.map(n=>{const a=new Float32Array(n*n*n);for(let i=0;i<a.length;i++)a[i]=R();return a});
  const vn=(x,y,z,n,a)=>{const k=n/N;x*=k;y*=k;z*=k;const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),fx=x-xi,fy=y-yi,fz=z-zi,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),sz=fz*fz*(3-2*fz);const g=(i,j,l)=>a[((i%n+n)%n)+((j%n+n)%n)*n+((l%n+n)%n)*n*n];
@@ -94,7 +97,8 @@ function noise3(){const N=48,C=6,cs=N/C,d=new Uint8Array(N*N*N);let sd=1337;cons
   for(let k=-1;k<=1;k++)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=cx+i,Y=cy+j,Z=cz+k,w=((X%C+C)%C)+((Y%C+C)%C)*C+((Z%C+C)%C)*C*C;const dx=(X+pt[w*3])*cs-x,dy=(Y+pt[w*3+1])*cs-y,dz=(Z+pt[w*3+2])*cs-z;const dd=dx*dx+dy*dy+dz*dz;if(dd<md)md=dd}
   const wo=1-Math.min(1,Math.sqrt(md)/cs);const v=wo*.55+vn(x,y,z,4,lat[0])*.25+vn(x,y,z,8,lat[1])*.13+vn(x,y,z,16,lat[2])*.07;const o=x+y*N+z*N*N;f[o]=v;if(v<mn)mn=v;if(v>mx)mx=v}
  for(let i=0;i<f.length;i++)d[i]=Math.round((f[i]-mn)/(mx-mn)*255);
- const t=new THREE.Data3DTexture(d,N,N,N);t.format=THREE.RedFormat;t.type=THREE.UnsignedByteType;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t}
+ try{let b='';for(let i=0;i<d.length;i+=8192)b+=String.fromCharCode.apply(null,d.subarray(i,i+8192));localStorage.setItem('rotaNeon.n3v1',btoa(b))}catch(e){}
+ return tex()}
 let bankS={debt:0,h:[]};const G={};let paint={},glassM,headM,tailM,wheelM,sirR,sirB,glowM,pedMats={},skinM,coinMesh,sunMesh,skyGroup,headSpot,map2d;
 
 function gl1Renderer(){const c=document.createElement('canvas'),o={antialias:false,alpha:false,powerPreference:'high-performance'},x=c.getContext('webgl',o)||c.getContext('experimental-webgl',o);return x?new THREE.WebGLRenderer({canvas:c,context:x}):new THREE.WebGLRenderer(o)}
@@ -1094,7 +1098,7 @@ function heliTick(dt,pp,cov){const H_=HELI,want=wanted>=3&&!G.indoor&&!arrest;
  c.position.set(H_.p.x,H_.p.y-1.4,H_.p.z);c.quaternion.setFromUnitVectors(_hUp,_hDir.set(ex,ey,ez).normalize().negate());c.scale.set(R,L,R);c.material.opacity=(H_.sees?.08:.045)*clamp((Math.hypot(camera.position.x-H_.sp.x,camera.position.z-H_.sp.y)-4)/18,.15,1);
  d.position.set(H_.sp.x,.25,H_.sp.y);d.scale.set(R*2.6,1,R*2.6);d.material.opacity=H_.sees?.75:.45;
  if(H.heli){const hd=Math.hypot(H_.p.x-pp.x,H_.p.z-pp.y,H_.p.y),[rx,rz]=rightOf(inCar?player.yaw:foot.yaw);H.heli(G.indoor?0:clamp(1-hd/260,0,1),((H_.p.x-pp.x)*rx+(H_.p.z-pp.y)*rz)/(hd||1))}}
-const _hUp=new THREE.Vector3(0,1,0),_hDir=new THREE.Vector3();window.__heli=HELI;window.__inAlley=inAlley;window.__scn=()=>scene;window.__heliCam=(c,l)=>{if(c){camera.position.set(...c);camera.lookAt(...l)}else{camera.position.set(HELI.p.x+14,HELI.p.y+4,HELI.p.z+22);camera.lookAt(HELI.p.x,HELI.p.y-8,HELI.p.z)}camera.updateMatrixWorld();renderer.render(scene,camera);return renderer.domElement.toDataURL("image/png")};window.__rb=y=>{if(y!=null)foot.yaw=y;return roadBlock(pp2())};window.__parks=()=>G.parks;window.__polDbg=()=>({w:wanted,ev:+evade.toFixed(1),n:police.length,rb:police.filter(c=>c.rb).length,seen:G.polSeen,cov:inAlley(pp2().x,pp2().y),p:[pp2().x|0,pp2().y|0]});
+const _hUp=new THREE.Vector3(0,1,0),_hDir=new THREE.Vector3();window.__heli=HELI;window.__dyn=()=>({k:G.dynK||1,fps:ST.fps,on:gfx.dyn,pr:renderer.getPixelRatio()});window.__inAlley=inAlley;window.__scn=()=>scene;window.__heliCam=(c,l)=>{if(c){camera.position.set(...c);camera.lookAt(...l)}else{camera.position.set(HELI.p.x+14,HELI.p.y+4,HELI.p.z+22);camera.lookAt(HELI.p.x,HELI.p.y-8,HELI.p.z)}camera.updateMatrixWorld();renderer.render(scene,camera);return renderer.domElement.toDataURL("image/png")};window.__rb=y=>{if(y!=null)foot.yaw=y;return roadBlock(pp2())};window.__parks=()=>G.parks;window.__polDbg=()=>({w:wanted,ev:+evade.toFixed(1),n:police.length,rb:police.filter(c=>c.rb).length,seen:G.polSeen,cov:inAlley(pp2().x,pp2().y),p:[pp2().x|0,pp2().y|0]});
 // cerco: 2-3 viaturas atravessadas na pista, um cruzamento a sua frente
 let blockT=12;
 function roadBlock(pp){const yw=inCar?player.yaw:foot.yaw,fx=Math.sin(yw),fz=Math.cos(yw),ci=Math.round(pp.x/CELL),cj=Math.round(pp.y/CELL),onX=Math.abs(pp.y-cj*CELL)<HALF+2,onZ=Math.abs(pp.x-ci*CELL)<HALF+2;
@@ -2049,14 +2053,19 @@ function loop(t){
  let c0,c1,c2;try{c0=performance.now();if(stM)stTick(dt);else if(!menuOpen)update(dt);else if(story)story.bg(dt);c1=performance.now();
  try{pedInst()}catch(e){console.error(e)}if(showStats)renderer.info.reset();if(stM){tvDomTick();if(station.is3d())renderTvFull();H.music();c2=performance.now()}else{if(mayoOn){renderer.setRenderTarget(null);renderer.setClearColor(0xff6ad8,1);renderer.clear()}else if(G.blind||G.noR){if(!G.blindC){G.blindC=1;renderer.setRenderTarget(null);renderer.setClearColor(0x2b3646,1);renderer.clear()}}else{G.blindC=0;recPre();composer.render()}if(snapQ.length&&snapQ[0].t<=0)snapNow();if(phone&&phone.camRect){const cr=phone.camRect(),mp=$('fMap');if(mp){const hv=cr||(FULL&&phone.open)?'hidden':'';if(mp.style.visibility!==hv)mp.style.visibility=hv}if(cr&&cr.width>4&&!mayoOn)renderFP(cr)}if(phone&&phone.mini){const mg=phone.mini();if(mg&&mg.rect.width>4)renderMini(mg)}H.music();c2=performance.now()}}catch(e){console.error(e);running=false;cancelAnimationFrame(raf);if(window.__freeErr)window.__freeErr(e);return}if(showStats){ST.cu=(ST.cu||0)*.9+(c1-c0)*.1;ST.cr=(ST.cr||0)*.9+(c2-c1)*.1}
  try{const iv=t-(NET.lt||t);NET.lt=t;netMs(iv,performance.now()-c0)}catch(e){}
- fpsN++;fpsT+=dt;if(fpsT>=.5){ST.fps=Math.round(fpsN/fpsT);fpsN=0;fpsT=0;if(showStats)drawStats()}
+ fpsN++;fpsT+=dt;if(fpsT>=.5){ST.fps=Math.round(fpsN/fpsT);fpsN=0;fpsT=0;if(showStats)drawStats();dynRes()}
 }
 
 /* ---------- graficos ---------- */
+// resolucao dinamica: se o FPS cai, a imagem fica um pouco menor (ate 50%) e volta sozinha quando sobra folga. Liso no celular.
+function dynRes(){const k0=G.dynK||1;if(!gfx.dyn||!running||paused||menuOpen){if(!gfx.dyn&&k0!==1){G.dynK=1;resize()}return}
+ const tg=gfx.fps||60,f=ST.fps;G.dynLo=f<Math.min(27,tg*.85)?(G.dynLo||0)+1:0;G.dynHi=f>=tg*.93-2?(G.dynHi||0)+1:0;G.dynCd=(G.dynCd||0)-1;if(G.dynCd>0)return;
+ if(G.dynLo>=3&&k0>.5){G.dynK=Math.max(.5,k0-.15);G.dynCd=6;G.dynLo=0;resize()}else if(G.dynHi>=14&&k0<1){G.dynK=Math.min(1,k0+.1);G.dynCd=6;G.dynHi=0;resize()}}
+const prK=()=>clamp((gfx.bat?720:[720,900,1080,1080][gfx.res])/innerHeight*(gfx.dyn?G.dynK||1:1),gfx.bat?.2:.3,2);
 function buildComposer(){
  const w=innerWidth,h=innerHeight;
- if(GPU||GL1){renderer.setPixelRatio(clamp((gfx.bat?720:[720,900,1080,1080][gfx.res])/innerHeight,gfx.bat?.2:.4,2));renderer.setSize(w,h,false);rzW=w;rzH=h;rzT=0;if(!G.gpuP&&GFX)G.gpuP=GFX.pipe(renderer,scene,camera);const gp=G.gpuP;if(gp)gp.set(gfx);composer={render(){if(gp)gp.render();else renderer.render(scene,camera)},setSize(){},setPixelRatio(){},renderTarget1:{dispose(){}},renderTarget2:{dispose(){}}};bloom={enabled:!!gfx.bloom,strength:.85,radius:.5,threshold:.86};gtao=null;if(!G.gpuBg){G.gpuBg=1;scene.background=new THREE.Color(0x1c0a34)}return}
- renderer.setPixelRatio(clamp((gfx.bat?720:[720,900,1080,1080][gfx.res])/innerHeight,gfx.bat?.2:.4,2));renderer.setSize(w,h,false);rzW=w;rzH=h;rzT=0;
+ if(GPU||GL1){renderer.setPixelRatio(prK());renderer.setSize(w,h,false);rzW=w;rzH=h;rzT=0;if(!G.gpuP&&GFX)G.gpuP=GFX.pipe(renderer,scene,camera);const gp=G.gpuP;if(gp)gp.set(gfx);composer={render(){if(gp)gp.render();else renderer.render(scene,camera)},setSize(){},setPixelRatio(){},renderTarget1:{dispose(){}},renderTarget2:{dispose(){}}};bloom={enabled:!!gfx.bloom,strength:.85,radius:.5,threshold:.86};gtao=null;if(!G.gpuBg){G.gpuBg=1;scene.background=new THREE.Color(0x1c0a34)}return}
+ renderer.setPixelRatio(prK());renderer.setSize(w,h,false);rzW=w;rzH=h;rzT=0;
  const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
  if(composer){composer.renderTarget1.dispose();composer.renderTarget2.dispose()}
  const rt=new THREE.WebGLRenderTarget(sz.x,sz.y,{type:THREE.HalfFloatType,samples:gfx.aa?4:0});
@@ -2130,8 +2139,8 @@ function bindMouse(){
 
 return{
  start(g){gfx={...gfx,...g};$('free').classList.remove('hide');
-  const first=!built;if(!built){build();bindMouse()}
-  const go=()=>{$('fLoad').classList.add('hide');running=true;if(innerWidth!==rzW||innerHeight!==rzH)resize();paused=false;menuOpen=false;last=performance.now();camInit=false;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)};
+  const first=!built;window.__rnBoot={t0:performance.now()};if(!built){build();bindMouse()}window.__rnBoot.tb=performance.now();
+  const go=()=>{window.__rnBoot.tg=performance.now();$('fLoad').classList.add('hide');running=true;if(innerWidth!==rzW||innerHeight!==rzH)resize();paused=false;menuOpen=false;last=performance.now();camInit=false;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)};
   applyGfx({});
   // compila os shaders aos poucos antes do 1o quadro: evita o "travadao" que faz o driver resetar a placa
   if(GPU&&!gpuReady){$('fLoad').classList.remove('hide');(gpuInit||Promise.resolve()).then(go,go);return}
