@@ -8,6 +8,9 @@ const ACH=LS('rotaNeon.ach',{});
 const css=document.createElement('style');css.textContent=`
 #stObj{position:fixed;left:14px;top:118px;z-index:4;max-width:330px;background:rgba(12,4,30,.78);border:1px solid #ff3ec8;border-radius:12px;padding:8px 12px;color:#fff;font:700 14px system-ui,sans-serif;pointer-events:none;display:none;box-shadow:0 0 14px #ff3ec855}
 #stObj small{display:block;font-weight:600;opacity:.75;font-size:12px}
+body.rnCine #fCash,body.rnCine #fStars,body.rnCine #fMap,body.rnCine #fSpeed,body.rnCine #fHint,body.rnCine #fCnt,body.rnCine #stObj,body.rnCine #stOn,body.rnCine #fBanner{visibility:hidden!important}
+#stCine .t,#stCine .b{position:fixed;left:0;right:0;height:11vh;background:#000;z-index:5;pointer-events:none}#stCine .t{top:0}#stCine .b{bottom:0}#stCine .fd{position:fixed;inset:0;background:#000;z-index:7;pointer-events:none;opacity:1;transition:opacity .2s}
+#stCred{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center;animation:stCr 1.5s ease}#stCred .in{max-width:620px;padding:20px}#stCred h1{color:#ffd23f;font-size:clamp(26px,5vw,46px);margin:0 0 4px;text-shadow:0 0 18px #ff3ec8}#stCred h2{letter-spacing:.5em;margin:0 0 22px;font-size:20px;color:#ff3ec8}#stCred p{opacity:.9;line-height:1.5}#stCred .tb{background:rgba(125,255,92,.1);border:1px solid #7dff5c66;border-radius:10px;padding:10px;font-size:14px}#stCred button{margin-top:14px;font:700 16px system-ui;padding:10px 22px;border-radius:12px;border:0;background:#ff3ec8;color:#fff;cursor:pointer}@keyframes stCr{from{opacity:0}to{opacity:1}}
 #stSub{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:6;max-width:70vw;background:rgba(0,0,0,.72);color:#fff;font:600 18px system-ui,sans-serif;padding:10px 18px;border-radius:10px;text-align:center;display:none;pointer-events:none}
 #stSub b{color:#ffd23f}
 .stP{position:fixed;inset:0;z-index:30;background:rgba(8,2,24,.9);display:none;align-items:center;justify-content:center;font:600 15px system-ui,sans-serif;color:#fff}
@@ -56,6 +59,8 @@ const CH=()=>[null,
  {t:tr('Busca o remédio na Farmácia da Ilha','Get the medicine at the Island Pharmacy'),s:tr('O Seu Jorge separou o último lote','Mr. Jorge saved the last batch'),at:P.far},
  {t:tr('Leva o remédio pra Mãe','Bring the medicine to Mom'),s:tr('Antes de esquentar!','Before it warms up!'),at:P.mae,tm:420},
  {t:tr('Visita a Mãe depois de dormir','Visit Mom after you sleep'),s:'',at:P.mae,vis:1},
+ {t:tr('Último exame: leva a Mãe na Clínica','Last checkup: take Mom to the Clinic'),s:tr('De carro. Hoje sai o resultado final 🩺','By car. The final result comes out today 🩺'),at:P.cli,car:1},
+ {t:tr('Volta na casa da Mãe','Go back to Mom\'s place'),s:tr('Ela disse que tem uma surpresa 🎉','She says there\'s a surprise 🎉'),at:P.mae},
  null];
 let chT=0;
 function chArrive(c){const ch=S.ch;
@@ -71,7 +76,45 @@ function chArrive(c){const ch=S.ch;
   const L=[[[M(tr('Hoje tossi menos. Tô tomando tudo certinho.','I coughed less today. I\'m taking everything right.')),5],[V(tr('Isso! Um dia de cada vez.','That\'s it! One day at a time.')),4]],
    [[M(tr('Fui até a padaria a pé! A Dra. Inês disse que o pulmão tá reagindo.','I walked to the bakery! Dr. Ines says my lungs are responding.')),6],[V(tr('Eu sabia, mãe.','I knew it, Mom.')),3.5]],
    [[M(tr('O exame deu negativo. Ainda vou terminar o tratamento, mas... eu tô bem, filho.','The test came back negative. I\'ll still finish the treatment, but... I\'m okay, honey.')),6.5],[V(tr('...Você me deu um susto.','...You scared me.')),4],[M(tr('E você me salvou. Agora vai, vai viver tua vida. E me liga!','And you saved me. Now go live your life. And call me!')),6]]];
-  say(L[Math.min(2,S.vis-1)]);if(S.vis>=3){A.cash(2000);if(coop())rsend({k:'rw',v:2000,m:tr('📖 HISTÓRIA CONCLUÍDA · +R$ 2.000','📖 STORY COMPLETE · +$2,000')});wc(tr('Te amo, filho. Obrigada por não desistir de mim 💛','Love you, honey. Thank you for not giving up on me 💛'));setTimeout(()=>A.msg(tr('📖 HISTÓRIA CONCLUÍDA · +R$ 2.000','📖 STORY COMPLETE · +$2,000'),'#7dff5c',4),25000);go(7)}else save()}}
+  say(L[Math.min(2,S.vis-1)]);if(S.vis>=3){setTimeout(()=>wc(tr('Filho, a Dra. Inês marcou o último exame pra hoje. Me leva? 🩺','Honey, Dr. Ines booked my last checkup for today. Will you take me? 🩺')),18000);go(7)}else save()}
+ else if(ch===7){if(!A.inCar()&&!(coop()&&others().some(m=>m.c))&&!MP.blind){A.msg(tr('Pega um carro pra levar ela 🚗','Get a car to take her 🚗'),'#ffd23f',2);return}
+  say([[D(tr('Raio-x limpo. Exame de escarro negativo de novo.','Clear X-ray. Sputum test negative again.')),5],[D(tr('Dona Rosa... a senhora tá curada. Alta!','Mrs. Rosa... you are cured. You\'re discharged!')),5],[M(tr('Curada?! Ai, meu Deus... *chora*','Cured?! Oh my God... *cries*')),4.5],[V(tr('Eu disse, mãe. Eu disse.','I told you, Mom. I told you.')),4],[M(tr('Me leva pra casa? Preparei uma coisinha pra ti 😊','Take me home? I made a little something for you 😊')),5]]);go(8)}
+ else if(ch===8){finale();if(coop())rsend({k:'fin'})}}
+// ---------- FINAL: festa na casa da Mae + fogos + creditos ----------
+let FIN=null;
+function finale(net){if(FIN)return;const c=P.mae;if(!c)return;const q=A.pos(),dx=q.x-c.x,dz=q.z-c.z,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl,px=-uz,pz=ux;
+ // o grupo fica entre voce e a porta, de frente pra voce
+ const gx=c.x+ux*4,gz=c.z+uz*4,face=Math.atan2(ux,uz);const N=[];
+ const add=(sh,pa,ha,o)=>{try{N.push(A.npc(sh,pa,ha,gx+px*o,gz+pz*o,face))}catch(e){}};
+ add(0xf2a6cf,0x4a3a6a,0x9a9a9a,0);add(0xf4f4f6,0x2a3a5a,0x2a1a10,-1.6);add(0x3a8a4a,0x3a2a1a,0xd8d8d8,1.6);
+ const bars=el('<div id="stCine"><div class="t"></div><div class="b"></div><div class="fd"></div></div>');
+ const fw=[];const FW=new T.Group();A.scene.add(FW);let fwT=0;
+ const boom=(x,y,z)=>{const n=70,g=new T.BufferGeometry(),pos=new Float32Array(n*3),col=new Float32Array(n*3),vel=[];const h=Math.random(),cc=new T.Color().setHSL(h,1,.6),c2=new T.Color().setHSL((h+.15)%1,1,.7);
+  for(let i=0;i<n;i++){pos[i*3]=x;pos[i*3+1]=y;pos[i*3+2]=z;const a=Math.random()*Math.PI*2,b=Math.acos(Math.random()*2-1),sp=10+Math.random()*7;vel.push([Math.sin(b)*Math.cos(a)*sp,Math.cos(b)*sp,Math.sin(b)*Math.sin(a)*sp]);const k=i%3?cc:c2;col[i*3]=k.r;col[i*3+1]=k.g;col[i*3+2]=k.b}
+  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));
+  const m=new T.Points(g,new T.PointsMaterial({size:1.1,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending,fog:false}));m.frustumCulled=false;FW.add(m);fw.push({m,vel,t:0});try{A.sfx('crash')}catch(e){}};
+ const sky=[gx-ux*30,26,gz-uz*30];// fogos atras da casa
+ FIN={t:0,N,bars};A.clearKeys&&A.clearKeys();document.body.classList.add('rnCine');objB.visible=false;
+ say([[M(tr('SURPRESA! 🎉','SURPRISE! 🎉')),3.5],[D(tr('Viemos comemorar a alta da dona Rosa!','We came to celebrate Mrs. Rosa\'s discharge!')),4.5],[F(tr('E eu trouxe bolo. Gelado, igual o remédio 😄','And I brought cake. Cold, just like the medicine 😄')),4.5],
+  [M(tr('Filho... tu correu essa cidade inteira por mim.','Honey... you drove across this whole city for me.')),5],[V(tr('Faria tudo de novo, mãe.','I\'d do it all again, Mom.')),4],[M(tr('Agora olha pro céu ✨','Now look at the sky ✨')),4]],net);
+ A.cine(dt=>{const F=FIN;if(!F)return null;F.t+=dt;const t=F.t;
+  // fogos a partir dos 25 s
+  if(t>25&&t<40){fwT-=dt;if(fwT<=0){fwT=.35+Math.random()*.5;boom(sky[0]+(Math.random()-.5)*40,sky[1]+Math.random()*16,sky[2]+(Math.random()-.5)*40)}}
+  for(let i=fw.length-1;i>=0;i--){const f=fw[i];f.t+=dt;const a=f.m.geometry.attributes.position;for(let j=0;j<f.vel.length;j++){const v=f.vel[j];v[1]-=6*dt;v[0]*=1-dt*.9;v[1]*=1-dt*.9;v[2]*=1-dt*.9;a.array[j*3]+=v[0]*dt;a.array[j*3+1]+=v[1]*dt;a.array[j*3+2]+=v[2]*dt}a.needsUpdate=true;f.m.material.opacity=Math.max(0,1-f.t/2.2);if(f.t>2.3){FW.remove(f.m);f.m.geometry.dispose();fw.splice(i,1)}}
+  const fd=F.bars.querySelector('.fd');fd.style.opacity=t<1.2?1-t/1.2:t>40?Math.min(1,(t-40)/2):0;
+  if(t>42.5){finEnd(net);return null}
+  if(t<25){const a=face+Math.PI*.35+t*.045,r=7.5;return{p:[gx+Math.sin(a)*r,2.1+t*.02,gz+Math.cos(a)*r],l:[gx,1.4,gz]}}
+  // grua: sobe atras do grupo e olha pros fogos
+  const k=Math.min(1,(t-25)/6),e=k*k*(3-2*k),bx=gx+ux*7,bz=gz+uz*7;return{p:[bx,2+e*6,bz],l:[gx+(sky[0]-gx)*e,1.4+(sky[1]-1.4)*e,gz+(sky[2]-gz)*e]}})}
+function finEnd(net){const F=FIN;if(!F)return;FIN=null;subQ.length=0;nextSub();document.body.classList.remove('rnCine');for(const n of F.N)try{A.remPedDel(n)}catch(e){}
+ const b=F.bars;b.querySelector('.fd').style.opacity=1;
+ const cr=el(`<div id="stCred"><div class="in"><h1>💛 ${tr('A tosse da Mãe','Mom\'s cough')}</h1><h2>${tr('FIM','THE END')}</h2>
+ <p>${tr('Tu rodou','You drove')} <b>${(ST.km||0).toFixed(1)} km</b> · ${tr('velocidade máx.','top speed')} <b>${ST.top|0} km/h</b> · ${tr('fugas da polícia','police escapes')} <b>${ST.esc|0}</b></p>
+ <p class="tb">🫁 ${tr('Tuberculose tem cura. Tosse por mais de 3 semanas? Procura um posto de saúde. No Brasil o tratamento é gratuito pelo SUS.','Tuberculosis is curable. Coughing for more than 3 weeks? See a doctor. Treatment works, and in many countries it is free.')}</p>
+ <p>Dra. Inês · Seu Jorge · ${tr('Dona Rosa','Mrs. Rosa')} · ${tr('e você','and you')}</p><p style="opacity:.6">Neon Route · sobt-games</p>
+ <button>${tr('Continuar 💛','Continue 💛')}</button></div></div>`);
+ const done=()=>{cr.remove();b.remove();if(!net){A.cash(2000);if(coop())rsend({k:'rw',v:2000,m:tr('📖 HISTÓRIA CONCLUÍDA · +R$ 2.000','📖 STORY COMPLETE · +$2,000')});A.msg(tr('📖 HISTÓRIA CONCLUÍDA · +R$ 2.000','📖 STORY COMPLETE · +$2,000'),'#7dff5c',4);wc(tr('Te amo, filho. Obrigada por não desistir de mim 💛','Love you, honey. Thank you for not giving up on me 💛'));go(9)}};
+ cr.querySelector('button').onclick=done;setTimeout(()=>{if(cr.isConnected)done()},45000)}
 function go(n){S.ch=n;chT=0;S.cs={ch:n,cash:A.cash(),vis:S.vis|0,sl:S.sl|0};save();refresh()}
 // ---------- campanha (dinheiro separado, salva por capitulo) ----------
 function cSet(v){A.cash(v-A.cash())}
@@ -128,7 +171,7 @@ const ACHL=()=>[
  ['side10','🧰',tr('Faz-tudo','Jack of all trades'),tr('Faz 10 missões opcionais','Finish 10 side jobs'),()=>(S.sd|0)>=10],
  ['ch2','🏥',tr('Diagnóstico','Diagnosis'),tr('Leva a Mãe na clínica','Take Mom to the clinic'),()=>S.ch>=3],
  ['ch5','💊',tr('O último lote','The last batch'),tr('Entrega o remédio','Deliver the medicine'),()=>S.ch>=6],
- ['end','💛',tr('Não desistiu','Never gave up'),tr('Termina a história','Finish the story'),()=>S.ch>=7],
+ ['end','💛',tr('Não desistiu','Never gave up'),tr('Termina a história','Finish the story'),()=>S.ch>=9],
  ['pet','🐾',tr('Melhor amigo','Best friend'),tr('Adota um pet','Adopt a pet'),()=>{const p=LS('rotaNeon.pet',null);return!!(p&&(p.pets||p.list||p.length||Object.keys(p).length))}],
  ['mp','🌐',tr('Não tá sozinho','Not alone'),tr('Joga no multiplayer','Play multiplayer'),()=>ST.mp>=1]];
 function achTick(){let n=0;for(const[id,ic,nm,,f]of ACHL()){if(ACH[id])continue;let ok=false;try{ok=f()}catch(e){}if(ok){ACH[id]=Date.now();n++;A.msg('🏆 '+tr('Conquista: ','Achievement: ')+ic+' '+nm,'#ffd23f',3.5);try{A.sfx('coin')}catch(e){}}}if(n)SV('rotaNeon.ach',ACH)}
@@ -176,7 +219,7 @@ function onMsg(P,o){const k=o.k;if(k==='cam'){if(P.rr)P.rr.cam=o;return}if(k==='
  else if(k==='tk'||k==='kp'){if(NR==='H')A.net.event(o);else if(MP.hub)bcast(o,1,P)}
  else if(k==='cs'){if(NR==='G')campSync(o);if(MP.hub)bcast(o,1,P)}
  else if(k==='creq'){if(NR==='H'){if(o.a==='start')campStart(false);else if(o.a==='cont')campStart(true);else if(o.a==='exit')campExit();else if(o.a==='save')campSave()}else if(MP.hub)bcast(o,1,P)}
- else if(k==='say'){say(o.l,1);if(MP.hub)bcast(o,1,P)}else if(k==='wc'){A.wc(tr('Mãe','Mom'),'👩',o.t);if(MP.hub)bcast(o,1,P)}else if(k==='rw'){A.cash(o.v);A.msg(o.m,'#7dff5c',4);if(MP.hub)bcast(o,1,P)}}
+ else if(k==='say'){say(o.l,1);if(MP.hub)bcast(o,1,P)}else if(k==='wc'){A.wc(tr('Mãe','Mom'),'👩',o.t);if(MP.hub)bcast(o,1,P)}else if(k==='rw'){A.cash(o.v);A.msg(o.m,'#7dff5c',4);if(MP.hub)bcast(o,1,P)}else if(k==='fin'){finale(1);if(MP.hub)bcast(o,1,P)}}
 // ---------- quem simula o mundo: com 2 jogadores, o aparelho mais forte; com mais gente ou host cego, o host da sala ----------
 try{A.net.setEv(o=>rsend(o))}catch(e){}
 let NR=null;const NX={me:null,them:null,pf:null,pfT:0,cd:0,wt:0,pt:0,ct:0,wr:0};
@@ -337,7 +380,7 @@ function paint(){const b=pan.querySelector('.bx');if(panOpen==='ws')return tuneU
  // diario: missoes + conquistas
  const tab=panOpen==='ach'?'ach':'mis',ch=CH()[S.ch];
  let h=`<h2>📖 ${tr('Diário','Journal')}</h2><div class="tabs"><button data-tb="mis" class="${tab==='mis'?'on':''}">🎯 ${tr('Missões','Missions')}</button><button data-tb="ach" class="${tab==='ach'?'on':''}">🏆 ${tr('Conquistas','Achievements')} (${Object.keys(ACH).length}/${ACHL().length})</button><button data-tb="mp">🌐 Multiplayer</button></div>`;
- if(tab==='mis'){const cn=Math.max(1,S.ch);h+=`<div class="it"><div class="tx">💛 <b>${tr('Campanha: A tosse da Mãe','Campaign: Mom\'s cough')}</b><small>${!S.on?tr('Desligada. Começar zera teu dinheiro (ele volta quando sair). Sem monetização no Morube/InstaCraude durante a campanha.','Off. Starting sets your money to zero (it comes back when you leave). No Morube/InstaCraude money during the campaign.')+(S.cp?' · '+tr('Save: capítulo ','Save: chapter ')+Math.max(1,S.cp.ch):''):S.ch>=7?tr('Concluída. Ela tá bem 💛','Complete. She\'s okay 💛'):tr('Capítulo ','Chapter ')+cn+'/6 · '+(ch?ch.t+(ch.s?' · '+ch.s:''):tr('Começa em instantes…','Starting shortly…'))}</small></div>${S.on&&ch&&ch.at?`<button data-gps>GPS</button>`:''}</div>
+ if(tab==='mis'){const cn=Math.max(1,S.ch);h+=`<div class="it"><div class="tx">💛 <b>${tr('Campanha: A tosse da Mãe','Campaign: Mom\'s cough')}</b><small>${!S.on?tr('Desligada. Começar zera teu dinheiro (ele volta quando sair). Sem monetização no Morube/InstaCraude durante a campanha.','Off. Starting sets your money to zero (it comes back when you leave). No Morube/InstaCraude money during the campaign.')+(S.cp?' · '+tr('Save: capítulo ','Save: chapter ')+Math.max(1,S.cp.ch):''):S.ch>=9?tr('Concluída. Ela tá bem 💛','Complete. She\'s okay 💛'):tr('Capítulo ','Chapter ')+cn+'/8 · '+(ch?ch.t+(ch.s?' · '+ch.s:''):tr('Começa em instantes…','Starting shortly…'))}</small></div>${S.on&&ch&&ch.at?`<button data-gps>GPS</button>`:''}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${S.on?`<button data-cs>${cf==='cs'?tr('⚠️ Certeza? Clica de novo','⚠️ Sure? Click again'):tr('💾 Salvar campanha','💾 Save campaign')}</button><button class="g" data-ce>${cf==='ce'?tr('⚠️ Certeza? Clica de novo','⚠️ Sure? Click again'):tr('🚪 Sair da campanha','🚪 Leave campaign')}</button>`:`<button data-cg>${tr('▶️ Nova campanha','▶️ New campaign')}</button>${S.cp?`<button data-cc>${tr('⏩ Continuar (capítulo ','⏩ Continue (chapter ')+Math.max(1,S.cp.ch)+')'}</button>`:''}`}</div>
  ${cf?`<p style="color:#ffd23f;font-size:13px;text-align:center">${cf==='cs'?tr('⚠️ O save da campanha guarda o INÍCIO do capítulo ','⚠️ The campaign save keeps the START of chapter ')+cn+tr('. Tudo que tu fez depois disso nesse capítulo (dinheiro, progresso) se perde quando continuar. Em capítulos longos, perde bastante.','. Everything you did after that in this chapter (money, progress) is lost when you continue. In long chapters you lose a lot.'):cf==='ce'?tr('⚠️ Sair volta teu dinheiro de antes. O que não foi salvo na campanha se perde','⚠️ Leaving brings back your old money. Anything not saved in the campaign is lost')+(S.cp?tr(' (volta pro capítulo ',' (back to chapter ')+Math.max(1,S.cp.ch)+')':tr(' (não tem save: recomeça do capítulo 1)',' (no save: restarts at chapter 1)')):cf==='cg'?tr('⚠️ Nova campanha apaga o save da campanha e zera teu dinheiro (ele volta quando sair).','⚠️ A new campaign deletes the campaign save and sets your money to zero (it comes back when you leave).'):''}</p>`:''}<p style="opacity:.75;margin:14px 0 4px">${tr('Missões opcionais (bicos)','Side jobs (optional)')}</p>`;
   for(const s of SIDE())h+=`<div class="it"><div class="tx">${s.n} · R$ ${s.r}<small>${s.d}</small></div><button data-sd="${s.id}" ${SM||(S.ch===5)?'disabled':''}>${SM&&SM.id===s.id?tr('Em andamento','In progress'):tr('Começar','Start')}</button></div>`;
@@ -352,7 +395,7 @@ function target(){if(SM){if(SM.id==='fuga')return null;return SM.pts[SM.st]}cons
 let lastT=null;function refresh(){const t=target();if(t!==lastT){lastT=t;if(t)A.setWp(t.x,t.z)}}
 function objTick(){let h='';if(SM){const s=SIDE().find(x=>x.id===SM.id);h=s.n;if(SM.id==='fuga')h+=`<small>${SM.st?tr('Agora despista! ','Now lose them! '):tr('Arruma 3 estrelas ','Get 3 stars ')}· ⏱ ${Math.ceil(SM.tl)}s</small>`;else if(SM.id==='cp')h+=`<small>🏁 ${SM.st}/4 · ⏱ ${Math.ceil(SM.tl)}s</small>`;else h+=`<small>${SM.st?tr('Leva até o destino','Head to the drop-off')+' · ⏱ '+Math.ceil(SM.tl)+'s':(SM.id==='taxi'?tr('Busca o passageiro (de carro)','Pick up the passenger (by car)'):tr('Pega o pacote','Grab the package'))}</small>`}
  else if(S.on){const c=CH()[S.ch];if(c){h='💛 '+c.t+'<small>'+(c.s||'')+(c.tm?' · ⏱ '+Math.max(0,Math.ceil(c.tm-chT))+'s':'')+(c.vis?tr(' Visitas: ',' Visits: ')+S.vis+'/3':'')+(c.cash?' · R$ '+A.cash().toLocaleString()+' / 8.000':'')+'</small>'}}
- obj.innerHTML=h+(h?'<small style="opacity:.5">J: '+tr('diário','journal')+'</small>':'');obj.style.display=h&&!panOpen?'block':'none';onB.style.display=panOpen||MP.blind?'none':'block';onB.textContent=(conn()||MP.hub?'🟢 ':'● ')+'online NOW'+(conn()||MP.hub?' · '+(nOk()+(MP.blind?0:1)):'');const t=target();objB.visible=!!t;if(t)objB.position.set(t.x,0,t.z)}
+ obj.innerHTML=h+(h?'<small style="opacity:.5">J: '+tr('diário','journal')+'</small>':'');obj.style.display=h&&!panOpen?'block':'none';onB.style.display=panOpen||MP.blind?'none':'block';onB.textContent=(conn()||MP.hub?'🟢 ':'● ')+'online NOW'+(conn()||MP.hub?' · '+(nOk()+(MP.blind?0:1)):'');const t=target();objB.visible=!!t&&!FIN;if(t)objB.position.set(t.x,0,t.z)}
 // ---------- irmão BOT (offline: roda neste aparelho, sem servidor). Disca #0987654321# no celular ----------
 const BOT={on:false,x:0,z:0,y:0,sp:0,t:0,tk:0,busy:0};
 const BL=()=>({hi:[tr('E aí! Bora rodar a cidade junto? 😎','Hey! Let\'s ride around town together? 😎')],

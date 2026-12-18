@@ -1,6 +1,9 @@
-## Neon Route 8.1 - Smarter police
+## Neon Route 8.2 - The story ending
 
-- **Police helicopter** (3+ stars): flies over you with a searchlight and keeps the cops on your trail while it can see you. Rotor sound is panned left/right.
-- **Roadblocks** (4+ stars): 2 police cars (3 at 5 stars) park across the road one block ahead of you. At 4 stars there is a gap in the middle.
-- **Alley escapes**: inside a block, between the buildings, the helicopter can't see you. Cops then search where they last saw you, and your stars drop 60% faster.
-- Cops that lose you drive to your last known position and search around it instead of always knowing where you are.
+- **"Mom's cough" now has a real ending.** After the 3 visits there are 2 new chapters:
+  - **Chapter 7, last checkup:** drive Mom to the Neon Clinic for her final result.
+  - **Chapter 8, the surprise:** go back to Mom's place.
+- **Final cutscene:** a party with Mom, Dr. Ines and Mr. Jorge, a cinematic camera with black bars, and fireworks over the city. It ends with credits that show your stats (km driven, top speed, police escapes).
+- The +$2,000 story reward and the "Never gave up" achievement now come at the very end.
+- In co-op, everyone in the room sees the cutscene.
+- If you had already finished the story, you can now play the 2 new chapters as an epilogue.
