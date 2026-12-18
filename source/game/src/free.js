@@ -1098,7 +1098,7 @@ function heliTick(dt,pp,cov){const H_=HELI,want=wanted>=3&&!G.indoor&&!arrest;
  c.position.set(H_.p.x,H_.p.y-1.4,H_.p.z);c.quaternion.setFromUnitVectors(_hUp,_hDir.set(ex,ey,ez).normalize().negate());c.scale.set(R,L,R);c.material.opacity=(H_.sees?.08:.045)*clamp((Math.hypot(camera.position.x-H_.sp.x,camera.position.z-H_.sp.y)-4)/18,.15,1);
  d.position.set(H_.sp.x,.25,H_.sp.y);d.scale.set(R*2.6,1,R*2.6);d.material.opacity=H_.sees?.75:.45;
  if(H.heli){const hd=Math.hypot(H_.p.x-pp.x,H_.p.z-pp.y,H_.p.y),[rx,rz]=rightOf(inCar?player.yaw:foot.yaw);H.heli(G.indoor?0:clamp(1-hd/260,0,1),((H_.p.x-pp.x)*rx+(H_.p.z-pp.y)*rz)/(hd||1))}}
-const _hUp=new THREE.Vector3(0,1,0),_hDir=new THREE.Vector3();window.__heli=HELI;window.__dyn=()=>({k:G.dynK||1,fps:ST.fps,on:gfx.dyn,pr:renderer.getPixelRatio()});window.__inAlley=inAlley;window.__scn=()=>scene;window.__heliCam=(c,l)=>{if(c){camera.position.set(...c);camera.lookAt(...l)}else{camera.position.set(HELI.p.x+14,HELI.p.y+4,HELI.p.z+22);camera.lookAt(HELI.p.x,HELI.p.y-8,HELI.p.z)}camera.updateMatrixWorld();renderer.render(scene,camera);return renderer.domElement.toDataURL("image/png")};window.__rb=y=>{if(y!=null)foot.yaw=y;return roadBlock(pp2())};window.__parks=()=>G.parks;window.__polDbg=()=>({w:wanted,ev:+evade.toFixed(1),n:police.length,rb:police.filter(c=>c.rb).length,seen:G.polSeen,cov:inAlley(pp2().x,pp2().y),p:[pp2().x|0,pp2().y|0]});
+const _hUp=new THREE.Vector3(0,1,0),_hDir=new THREE.Vector3();window.__heli=HELI;window.__inAlley=inAlley;window.__scn=()=>scene;window.__heliCam=(c,l)=>{if(c){camera.position.set(...c);camera.lookAt(...l)}else{camera.position.set(HELI.p.x+14,HELI.p.y+4,HELI.p.z+22);camera.lookAt(HELI.p.x,HELI.p.y-8,HELI.p.z)}camera.updateMatrixWorld();renderer.render(scene,camera);return renderer.domElement.toDataURL("image/png")};window.__rb=y=>{if(y!=null)foot.yaw=y;return roadBlock(pp2())};window.__parks=()=>G.parks;window.__polDbg=()=>({w:wanted,ev:+evade.toFixed(1),n:police.length,rb:police.filter(c=>c.rb).length,seen:G.polSeen,cov:inAlley(pp2().x,pp2().y),p:[pp2().x|0,pp2().y|0]});
 // cerco: 2-3 viaturas atravessadas na pista, um cruzamento a sua frente
 let blockT=12;
 function roadBlock(pp){const yw=inCar?player.yaw:foot.yaw,fx=Math.sin(yw),fz=Math.cos(yw),ci=Math.round(pp.x/CELL),cj=Math.round(pp.y/CELL),onX=Math.abs(pp.y-cj*CELL)<HALF+2,onZ=Math.abs(pp.x-ci*CELL)<HALF+2;
@@ -2057,11 +2057,8 @@ function loop(t){
 }
 
 /* ---------- graficos ---------- */
-// resolucao dinamica: se o FPS cai, a imagem fica um pouco menor (ate 50%) e volta sozinha quando sobra folga. Liso no celular.
-function dynRes(){const k0=G.dynK||1;if(!gfx.dyn||!running||paused||menuOpen){if(!gfx.dyn&&k0!==1){G.dynK=1;resize()}return}
- const tg=gfx.fps||60,f=ST.fps;G.dynLo=f<Math.min(27,tg*.85)?(G.dynLo||0)+1:0;G.dynHi=f>=tg*.93-2?(G.dynHi||0)+1:0;G.dynCd=(G.dynCd||0)-1;if(G.dynCd>0)return;
- if(G.dynLo>=3&&k0>.5){G.dynK=Math.max(.5,k0-.15);G.dynCd=6;G.dynLo=0;resize()}else if(G.dynHi>=14&&k0<1){G.dynK=Math.min(1,k0+.1);G.dynCd=6;G.dynHi=0;resize()}}
-const prK=()=>clamp((gfx.bat?720:[720,900,1080,1080][gfx.res])/innerHeight*(gfx.dyn?G.dynK||1:1),gfx.bat?.2:.3,2);
+function dynRes(){}// resolucao dinamica removida (8.5, pedido do usuario)
+const prK=()=>clamp((gfx.bat?720:[720,900,1080,1080][gfx.res])/innerHeight,gfx.bat?.2:.4,2);
 function buildComposer(){
  const w=innerWidth,h=innerHeight;
  if(GPU||GL1){renderer.setPixelRatio(prK());renderer.setSize(w,h,false);rzW=w;rzH=h;rzT=0;if(!G.gpuP&&GFX)G.gpuP=GFX.pipe(renderer,scene,camera);const gp=G.gpuP;if(gp)gp.set(gfx);composer={render(){if(gp)gp.render();else renderer.render(scene,camera)},setSize(){},setPixelRatio(){},renderTarget1:{dispose(){}},renderTarget2:{dispose(){}}};bloom={enabled:!!gfx.bloom,strength:.85,radius:.5,threshold:.86};gtao=null;if(!G.gpuBg){G.gpuBg=1;scene.background=new THREE.Color(0x1c0a34)}return}

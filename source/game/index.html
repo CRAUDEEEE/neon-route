@@ -174,7 +174,7 @@ let musicOn=true,audioOn=true,loaded=false;
 const touchDev=matchMedia('(pointer:coarse)').matches;
 const FULL=false;// a versao 'Rota Neon Full' troca isso pra true no build
 if(FULL)document.querySelector('.logo').insertAdjacentHTML('beforeend','<small style="display:block;font-size:.32em;letter-spacing:.3em;color:#ffd23f;text-shadow:0 0 12px #ff8a3c">FULL</small>');
-let FS=null;let GFX0=null,gfx={bloom:1,shadows:1,aa:touchDev?0:1,gi:1,ao:0,res:touchDev?1:2,sim:150,cm:5,fps:0,td:50,pd:100,pres:600,rd:660,fsh:0,dyn:touchDev?1:0};
+let FS=null;let GFX0=null,gfx={bloom:1,shadows:1,aa:touchDev?0:1,gi:1,ao:0,res:touchDev?1:2,sim:150,cm:5,fps:0,td:50,pd:100,pres:600,rd:660,fsh:0};
 // celular/tablet (1a vez, sem config salva): comeca mais leve pra ficar liso. Tudo da pra mudar em Graficos.
 if(touchDev)Object.assign(gfx,{gi:0,sim:110,td:35,pd:60,rd:480,optl:1});
 let FM=null;
@@ -688,7 +688,6 @@ function renderGfx(){
   (FULL?`<label class="wide"><span>${L.sky}</span><select id="g_sky">${L.skyO.map((o,i)=>`<option value="${i}" ${(gfx.sky===0?0:1)===i?'selected':''}>${o}</option>`).join('')}</select></label>`:'')+
   (FULL?`<label class="wide" style="flex-wrap:wrap"><span>${L.rd}: <b id="g_rdv">${gfx.rd||660}</b> m</span><input type="range" min="200" max="1200" step="20" id="g_rd" value="${gfx.rd||660}" style="width:100%"></label>`:'')+
   `<label class="wide" style="flex-wrap:wrap"><span>${L.pres}: <b id="g_presv">${gfx.pres||600}</b>p</span><input type="range" min="360" max="1440" step="60" id="g_pres" value="${gfx.pres||600}" style="width:100%"></label>`+
-  `<label class="wide" style="flex-wrap:wrap"><span>📐 ${L===TX.en?'Dynamic resolution':'Resolução dinâmica'}<br><small style="opacity:.7">${L===TX.en?'When FPS drops, the image gets a bit smaller (down to 50%) and goes back up by itself. Smoother on phones and weak PCs.':'Quando o FPS cai, a imagem fica um pouco menor (até 50%) e volta sozinha. Mais liso no celular e PC fraco.'}</small></span><select id="g_dyn"><option value="0">${L===TX.en?'Off':'Desligada'}</option><option value="1" ${gfx.dyn?'selected':''}>${L===TX.en?'On':'Ligada'}</option></select></label>`+
   (FULL?`<label class="wide" style="flex-wrap:wrap"><span>💡 ${L===TX.en?'Optimized lighting':'Iluminação otimizada'}<br><small style="opacity:.7">${L===TX.en?'Street lamps become a light pyramid with a soft glow on the ground (no real lights, very light). Overrides lighting mods while on.':'Os postes viram uma pirâmide de luz com brilho suave no chão (sem luz de verdade, bem leve). Passa por cima de mods de iluminação enquanto tá ligada.'}</small></span><select id="g_optl"><option value="0">${L===TX.en?'Off (default)':'Desligada (padrão)'}</option><option value="1" ${gfx.optl?'selected':''}>${L===TX.en?'On':'Ligada'}</option></select></label>`:'')+
   (FULL?`<label class="wide" style="flex-wrap:wrap"><span>🧱 BatchedMesh (cidade)<br><small style="opacity:.7">Junta os pedaços da cidade do mesmo material: bem menos chamadas de desenho.</small></span><select id="g_bm"><option value="1">Ligado (padrão)</option><option value="0" ${gfx.bm===0?'selected':''}>Desligado</option></select></label>`:'')+
   (FULL?`<label class="wide" style="flex-wrap:wrap"><span>🧵 Multi-thread (Workers)<br><small style="opacity:.7">Experimental: usa várias threads da CPU pra chuva e pessoas/carros de longe.</small></span><select id="g_wk"><option value="0">Desligado</option><option value="1" ${gfx.wk?'selected':''}>Ligado</option></select></label><label class="wide" id="l_wkn" style="flex-wrap:wrap;${gfx.wk?'':'display:none'}"><span>🖥️ CPU: <b id="v_cpu">${cpuTxt()}</b><br><small style="opacity:.7">Lido pelo launcher (Linux/Windows/APK). Sem launcher: estimado pelas threads do navegador.</small></span>
@@ -701,7 +700,6 @@ function renderGfx(){
  $('g_bat').onclick=batata;$('g_res').onchange=e=>{gfx.res=+e.target.value;if(FM)FM.applyGfx(gfx);save()};
  $('g_sim').oninput=e=>{gfx.sim=+e.target.value;$('g_simv').textContent=gfx.sim;if(FM)FM.setSim(gfx.sim)};$('g_sim').onchange=()=>save();
  if($('g_optl'))$('g_optl').onchange=e=>{gfx.optl=+e.target.value;if(FM)FM.applyGfx(gfx);save()};
- if($('g_dyn'))$('g_dyn').onchange=e=>{gfx.dyn=+e.target.value;if(FM)FM.applyGfx(gfx);save()};
  if($('g_bm'))$('g_bm').onchange=e=>{gfx.bm=+e.target.value;if(FM)FM.applyGfx(gfx);save()};
  if($('g_wk'))$('g_wk').onchange=e=>{gfx.wk=+e.target.value;if($('l_wkn'))$('l_wkn').style.display=gfx.wk?'':'none';if(FM)FM.applyGfx(gfx);save()};if($('g_wkc')){const up=(sv)=>{gfx.wkc=+$('g_wkc').value;gfx.wkt=+$('g_wkt').value;gfx.wkn=wkE();$('v_wkc').textContent=gfx.wkc;$('v_wkt').textContent=gfx.wkt;$('v_wke').textContent=gfx.wkn;if(sv){if(FM)FM.applyGfx(gfx);save()}};for(const id of['g_wkc','g_wkt']){$(id).oninput=()=>up(0);$(id).onchange=()=>up(1)}}
  if($('g_ndm'))$('g_ndm').onchange=e=>{gfx.ndm=+e.target.value;if(FM)FM.applyGfx(gfx);save()};
@@ -1587,7 +1585,7 @@ $('bQuit').onclick=async()=>{const b=$('bQuit');b.textContent='⏳ Salvando…';
  const ask=async()=>{removeEventListener('pointerdown',ask,true);removeEventListener('keydown',ask,true);if(BK.h&&!BK.ok&&await bkPerm(true))bkAfterPerm()};addEventListener('pointerdown',ask,true);addEventListener('keydown',ask,true);
  setInterval(()=>{bkWrite(false);gasTmp()},30000);addEventListener('beforeunload',e=>{BK.closing=1;bkWrite(false);gasClean();if(!window.__rnNoAsk){e.preventDefault();e.returnValue='Você pode perder dados não salvos. Usa o botão 🚪 Fechar do menu.'}});addEventListener('visibilitychange',()=>{if(document.hidden)bkWrite(false)});addEventListener('pagehide',exLeave)})();
 /* ---------- Updates (jogo 5.2 / OS 2.1): automatico no boot (liga/desliga) ou pelo botao, sem fechar o jogo ---------- */
-window.RN_BUILD={game:'8.4',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
+window.RN_BUILD={game:'8.5',os:'2.2',ph:'__RN_PH__',ch:'__RN_CH__'};
 let PGU=PGS[0];const RNU={info:null,lnCode:null,lnV:null};
 const autoUpd=()=>{try{return localStorage.getItem('rotaNeon.autoUpd')!=='0'}catch(e){return true}};
 function updDB(){return new Promise((ok,no)=>{const r=indexedDB.open('rotaNeonUpd',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
